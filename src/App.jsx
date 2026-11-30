@@ -143,8 +143,11 @@ export default function App() {
 
   // Active navigation tab: 'wallet' | 'history' | 'loans' | 'analytics' | 'settings'
   const [activeTab, setActiveTab] = useState('wallet');
-  // Privacy blur toggle for account balances (hidden by default on entry)
-  const [showBalances, setShowBalances] = useState(false);
+  // Privacy blur toggle for account balances (individual per card, controlled by settings.privacyBlur)
+  const [showTotalBalance, setShowTotalBalance] = useState(false);
+  const [showCashBalance, setShowCashBalance] = useState(false);
+  const [showBankBalance, setShowBankBalance] = useState(false);
+  const [lastAutoBackupAt, setLastAutoBackupAt] = useState(null);
 
   // Quick Expense Widget Mode (?quick=1 for Android & iOS Home/Lock Screen Widgets)
   const [isQuickWidgetOpen, setIsQuickWidgetOpen] = useState(() => {
@@ -371,6 +374,55 @@ export default function App() {
 
     return () => clearInterval(interval);
   }, [currentUser?.id]);
+
+  // Sync individual privacy blur states when user toggles Privacy Blur in Settings
+  useEffect(() => {
+    const blurEnabled = settings.privacyBlur !== false;
+    setShowTotalBalance(!blurEnabled);
+    setShowCashBalance(!blurEnabled);
+    setShowBankBalance(!blurEnabled);
+  }, [settings.privacyBlur, currentUser?.id]);
+
+  // Auto-Backup every 3 days (saves local snapshot + auto-downloads JSON backup)
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const keyLast = `unicash_last_autobackup_${currentUser.id}`;
+    const keySnap = `unicash_autobackup_snapshot_${currentUser.id}`;
+    const storedTs = Number(localStorage.getItem(keyLast) || 0);
+    if (storedTs) setLastAutoBackupAt(storedTs);
+
+    if (settings.autoBackup3Days === false) return;
+    if (transactions.length === 0 && loans.length === 0 && notes.length === 0) return;
+
+    const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    if (!storedTs || now - storedTs >= THREE_DAYS_MS) {
+      const snapshot = {
+        user: currentUser,
+        settings,
+        transactions,
+        loans,
+        notes,
+        backedUpAt: now,
+      };
+      try {
+        localStorage.setItem(keySnap, JSON.stringify(snapshot));
+        localStorage.setItem(keyLast, String(now));
+        setLastAutoBackupAt(now);
+
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `unicash-autobackup-${currentUser.username}-${getLocalDateString()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(settings.language === 'si' ? '💾 දින 3 Auto-Backup එක සුරකින ලදී!' : '💾 3-Day Auto-Backup saved!');
+      } catch (e) {
+        console.warn('Auto-backup error:', e);
+      }
+    }
+  }, [currentUser?.id, transactions.length, settings.autoBackup3Days]);
 
   // Save current user data to Firebase Cloud Database
   const saveUserData = async (newTx, newStg, newLoans, newNotes) => {
@@ -1501,7 +1553,7 @@ export default function App() {
               <span>•</span>
               <span>
                 {isSi ? 'අද:' : 'Today:'}{' '}
-                <span className={`pill-spend ${showBalances ? 'balance-visible' : 'balance-blurred'}`}>
+                <span className={`pill-spend ${showTotalBalance ? 'balance-visible' : 'balance-blurred'}`}>
                   -{currency} {todaySpent.toLocaleString()}
                 </span>
               </span>
@@ -1510,11 +1562,16 @@ export default function App() {
             <div className="nav-actions">
               <button
                 type="button"
-                onClick={() => setShowBalances(prev => !prev)}
-                className={`icon-btn-minimal ${showBalances ? 'active' : ''}`}
-                title={showBalances ? (isSi ? 'ශේෂය සඟවන්න' : 'Hide Balances') : (isSi ? 'ශේෂය පෙන්වන්න' : 'Show Balances')}
+                onClick={() => {
+                  const next = !(showTotalBalance && showCashBalance && showBankBalance);
+                  setShowTotalBalance(next);
+                  setShowCashBalance(next);
+                  setShowBankBalance(next);
+                }}
+                className={`icon-btn-minimal ${(showTotalBalance && showCashBalance && showBankBalance) ? 'active' : ''}`}
+                title={(showTotalBalance && showCashBalance && showBankBalance) ? (isSi ? 'සියලු ශේෂයන් සඟවන්න' : 'Hide All Balances') : (isSi ? 'සියලු ශේෂයන් පෙන්වන්න' : 'Show All Balances')}
               >
-                {showBalances ? <Eye size={16} /> : <EyeOff size={16} />}
+                {(showTotalBalance && showCashBalance && showBankBalance) ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
               {/* User Profile Switcher Dropdown */}
               <div className="user-dropdown-wrap">
@@ -1673,14 +1730,14 @@ export default function App() {
                   <div className="total-net-amount">
                     <button
                       type="button"
-                      onClick={() => setShowBalances(prev => !prev)}
-                      className={`btn-eye-toggle ${showBalances ? 'active' : ''}`}
-                      title={showBalances ? (isSi ? 'ශේෂය සඟවන්න' : 'Hide Balances') : (isSi ? 'ශේෂය පෙන්වන්න' : 'Show Balances')}
+                      onClick={() => setShowTotalBalance(prev => !prev)}
+                      className={`btn-eye-toggle ${showTotalBalance ? 'active' : ''}`}
+                      title={showTotalBalance ? (isSi ? 'මුළු ශේෂය සඟවන්න' : 'Hide Total Balance') : (isSi ? 'මුළු ශේෂය පෙන්වන්න' : 'Show Total Balance')}
                     >
-                      {showBalances ? <Eye size={17} /> : <EyeOff size={17} />}
+                      {showTotalBalance ? <Eye size={17} /> : <EyeOff size={17} />}
                     </button>
                     <span className="currency-mark">{currency}</span>
-                    <span className={`total-net-val ${showBalances ? 'balance-visible' : 'balance-blurred'}`}>
+                    <span className={`total-net-val ${showTotalBalance ? 'balance-visible' : 'balance-blurred'}`}>
                       {totalBalance.toLocaleString()}
                     </span>
                   </div>
@@ -1690,14 +1747,14 @@ export default function App() {
                   <div className="breakdown-pill cash-pill">
                     <span className="pill-dot dot-cash"></span>
                     <span className="breakdown-label">{isSi ? 'අතේ මුදල්:' : 'Cash:'}</span>
-                    <strong className={`breakdown-val ${showBalances ? 'balance-visible' : 'balance-blurred'}`}>
+                    <strong className={`breakdown-val ${showCashBalance ? 'balance-visible' : 'balance-blurred'}`}>
                       {currency} {cashBalance.toLocaleString()}
                     </strong>
                   </div>
                   <div className="breakdown-pill bank-pill">
                     <span className="pill-dot dot-bank"></span>
                     <span className="breakdown-label">{isSi ? 'බැංකුව:' : 'Bank:'}</span>
-                    <strong className={`breakdown-val ${showBalances ? 'balance-visible' : 'balance-blurred'}`}>
+                    <strong className={`breakdown-val ${showBankBalance ? 'balance-visible' : 'balance-blurred'}`}>
                       {currency} {bankBalance.toLocaleString()}
                     </strong>
                   </div>
@@ -1732,8 +1789,16 @@ export default function App() {
                   </div>
 
                   <div className="acc-card-amount">
+                    <button
+                      type="button"
+                      onClick={() => setShowCashBalance(prev => !prev)}
+                      className={`btn-eye-toggle btn-eye-toggle-sm ${showCashBalance ? 'active' : ''}`}
+                      title={showCashBalance ? (isSi ? 'අතේ මුදල සඟවන්න' : 'Hide Cash Balance') : (isSi ? 'අතේ මුදල පෙන්වන්න' : 'Show Cash Balance')}
+                    >
+                      {showCashBalance ? <Eye size={14} /> : <EyeOff size={14} />}
+                    </button>
                     <span className="currency-mark-sub">{currency}</span>
-                    <span className={`acc-amount-val ${cashBalance < 500 ? 'text-danger-warn' : ''} ${showBalances ? 'balance-visible' : 'balance-blurred'}`}>
+                    <span className={`acc-amount-val ${cashBalance < 500 ? 'text-danger-warn' : ''} ${showCashBalance ? 'balance-visible' : 'balance-blurred'}`}>
                       {cashBalance.toLocaleString()}
                     </span>
                   </div>
@@ -1783,8 +1848,16 @@ export default function App() {
                   </div>
 
                   <div className="acc-card-amount">
+                    <button
+                      type="button"
+                      onClick={() => setShowBankBalance(prev => !prev)}
+                      className={`btn-eye-toggle btn-eye-toggle-sm ${showBankBalance ? 'active' : ''}`}
+                      title={showBankBalance ? (isSi ? 'බැංකු ශේෂය සඟවන්න' : 'Hide Bank Balance') : (isSi ? 'බැංකු ශේෂය පෙන්වන්න' : 'Show Bank Balance')}
+                    >
+                      {showBankBalance ? <Eye size={14} /> : <EyeOff size={14} />}
+                    </button>
                     <span className="currency-mark-sub">{currency}</span>
-                    <span className={`acc-amount-val bank-color ${showBalances ? 'balance-visible' : 'balance-blurred'}`}>
+                    <span className={`acc-amount-val bank-color ${showBankBalance ? 'balance-visible' : 'balance-blurred'}`}>
                       {bankBalance.toLocaleString()}
                     </span>
                   </div>
@@ -3346,6 +3419,60 @@ export default function App() {
                     <option value="si">සිංහල (Sinhala)</option>
                   </select>
                 </div>
+              </div>
+
+              {/* Privacy Blur Setting Toggle */}
+              <div className="settings-toggle-card">
+                <div className="settings-toggle-info">
+                  {settings.privacyBlur !== false ? <EyeOff size={22} className="text-accent" /> : <Eye size={22} className="text-accent" />}
+                  <div>
+                    <h4>{isSi ? 'ශේෂය සඟවා තැබීම (Privacy Blur)' : 'Privacy Blur on Balances'}</h4>
+                    <p>
+                      {isSi
+                        ? 'App එකට ඇතුල් වන විට ගිණුම් ශේෂයන් auto blur කර තබන්න (Eye icon එකෙන් බලාගත හැක)'
+                        : 'Automatically blur balances on startup until you tap the Eye icon'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextBlur = settings.privacyBlur === false;
+                    const newStg = { ...settings, privacyBlur: nextBlur };
+                    setSettings(newStg);
+                    saveUserData(transactions, newStg, loans, notes);
+                  }}
+                  className={`btn-toggle-pill ${settings.privacyBlur !== false ? 'is-on' : ''}`}
+                >
+                  {settings.privacyBlur !== false ? (isSi ? 'ON' : 'ON') : (isSi ? 'OFF' : 'OFF')}
+                </button>
+              </div>
+
+              {/* 3-Day Auto-Backup Setting Toggle */}
+              <div className="settings-toggle-card">
+                <div className="settings-toggle-info">
+                  <Download size={22} className="text-accent" />
+                  <div>
+                    <h4>{isSi ? 'දින 3කට වරක් Auto-Backup' : 'Auto-Backup (Every 3 Days)'}</h4>
+                    <p>
+                      {isSi
+                        ? `දින 3කට වරක් ඔබගේ දත්ත ස්වයංක්‍රීයව save/download කරයි${lastAutoBackupAt ? ` • අවසන් Backup: ${new Date(lastAutoBackupAt).toLocaleDateString()}` : ''}`
+                        : `Automatically saves & downloads a backup every 3 days${lastAutoBackupAt ? ` • Last: ${new Date(lastAutoBackupAt).toLocaleDateString()}` : ''}`}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextAuto = settings.autoBackup3Days === false;
+                    const newStg = { ...settings, autoBackup3Days: nextAuto };
+                    setSettings(newStg);
+                    saveUserData(transactions, newStg, loans, notes);
+                  }}
+                  className={`btn-toggle-pill ${settings.autoBackup3Days !== false ? 'is-on' : ''}`}
+                >
+                  {settings.autoBackup3Days !== false ? 'ON' : 'OFF'}
+                </button>
               </div>
 
               {/* Madz system Developer Info Card */}
