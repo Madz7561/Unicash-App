@@ -148,6 +148,9 @@ export default function App() {
   const [showCashBalance, setShowCashBalance] = useState(false);
   const [showBankBalance, setShowBankBalance] = useState(false);
   const [lastAutoBackupAt, setLastAutoBackupAt] = useState(null);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const loadedBuildTimeRef = useRef(null);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
 
   // Quick Expense Widget Mode (?quick=1 for Android & iOS Home/Lock Screen Widgets)
   const [isQuickWidgetOpen, setIsQuickWidgetOpen] = useState(() => {
@@ -291,6 +294,88 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeTab]);
+
+  // In-App Live Update Checker (polls /version.json for Capacitor APK & PWA)
+  const checkForAppUpdate = async (manual = false) => {
+    try {
+      const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const info = await res.json();
+      if (!info || !info.buildTime) return;
+      if (!loadedBuildTimeRef.current) {
+        loadedBuildTimeRef.current = info.buildTime;
+        if (manual) showToast(settings.language === 'si' ? '✅ ඔබ භාවිතා කරන්නේ අලුත්ම Version එකයි!' : '✅ You are on the latest version!');
+      } else if (info.buildTime > loadedBuildTimeRef.current) {
+        setUpdateAvailable(true);
+      } else if (manual) {
+        showToast(settings.language === 'si' ? '✅ ඔබ භාවිතා කරන්නේ අලුත්ම Version එකයි!' : '✅ You are on the latest version!');
+      }
+    } catch {}
+  };
+
+  const applyAppUpdate = async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+    } catch {}
+    window.location.reload();
+  };
+
+  useEffect(() => {
+    checkForAppUpdate(false);
+    const timer = setInterval(() => checkForAppUpdate(false), 60000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') checkForAppUpdate(false);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  // Capture PWA Install Prompt for "Download / Install App" in Settings
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallWebApp = async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast(isSi ? '📲 UniCash App එක Install වෙමින් පවතී!' : '📲 Installing UniCash App!');
+      }
+      setDeferredInstallPrompt(null);
+    } else {
+      setIsPhoneModalOpen(true);
+    }
+  };
+
+  const handleDownloadApk = async () => {
+    try {
+      const res = await fetch('/unicash-app.apk', { method: 'HEAD' });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && !contentType.includes('text/html')) {
+        const a = document.createElement('a');
+        a.href = '/unicash-app.apk';
+        a.download = 'UniCash.apk';
+        a.click();
+        showToast(isSi ? '📥 UniCash.apk බාගත වෙමින් පවතී...' : '📥 Downloading UniCash.apk...');
+      } else {
+        showToast(isSi ? '⚠️ APK file එක තවම upload කර නැත. "Install App" භාවිතා කරන්න.' : '⚠️ APK not uploaded yet. Use "Install App" instead.');
+      }
+    } catch {
+      showToast(isSi ? '⚠️ APK download කළ නොහැක.' : '⚠️ Could not download APK.');
+    }
+  };
 
   useEffect(() => {
     // Check every 30 seconds if day has rolled over at 12:00 AM midnight
@@ -1713,6 +1798,21 @@ export default function App() {
             )}
           </nav>
         </header>
+
+        {/* In-App Update Available Banner */}
+        {updateAvailable && (
+          <div className="inapp-update-banner">
+            <div className="inapp-update-info">
+              <span>🚀</span>
+              <span>
+                {isSi ? 'අලුත් Update එකක් ඇවිත් තියෙනවා!' : 'New App Update Available!'}
+              </span>
+            </div>
+            <button type="button" onClick={applyAppUpdate} className="btn-inapp-update">
+              {isSi ? 'Update කරන්න' : 'Update Now'}
+            </button>
+          </div>
+        )}
 
         {/* ================= TAB 1: WALLET & EXPENSES ================= */}
         {activeTab === 'wallet' && (
@@ -3492,6 +3592,28 @@ export default function App() {
                 </button>
               </div>
 
+              {/* Check for App Updates */}
+              <div className="settings-toggle-card">
+                <div className="settings-toggle-info">
+                  <RefreshCw size={22} className="text-accent" />
+                  <div>
+                    <h4>{isSi ? 'App Update පරීක්ෂා කරන්න' : 'App Updates'}</h4>
+                    <p>
+                      {isSi
+                        ? 'අලුත්ම UniCash සංස්කරණය ඇත්දැයි පරීක්ෂා කරන්න'
+                        : 'Check if a newer version of UniCash is available'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => updateAvailable ? applyAppUpdate() : checkForAppUpdate(true)}
+                  className={`btn-toggle-pill ${updateAvailable ? 'is-on' : ''}`}
+                >
+                  {updateAvailable ? (isSi ? 'Update' : 'Update') : (isSi ? 'Check' : 'Check')}
+                </button>
+              </div>
+
               {/* Madz system Developer Info Card */}
               <div className="madz-system-card">
                 <div className="madz-header">
@@ -3512,6 +3634,27 @@ export default function App() {
                     <MessageSquare size={14} />
                     <span>WhatsApp Support</span>
                   </a>
+                </div>
+              </div>
+
+              {/* Download / Install UniCash App */}
+              <div className="iphone-setting-box">
+                <div className="iphone-setting-info">
+                  <Smartphone size={24} className="text-accent" />
+                  <div>
+                    <h4>{isSi ? '📲 UniCash App එක බාගත කරන්න' : '📲 Download UniCash App'}</h4>
+                    <p>{isSi ? 'Android APK එක download කරන්න හෝ ඔබගේ Phone එකට App එක Install කරගන්න' : 'Download Android APK or install UniCash directly on Android & iPhone'}</p>
+                  </div>
+                </div>
+                <div className="app-download-btns">
+                  <button type="button" onClick={handleDownloadApk} className="btn-open-qr">
+                    <Download size={14} />
+                    <span>{isSi ? 'Android APK' : 'Download APK'}</span>
+                  </button>
+                  <button type="button" onClick={handleInstallWebApp} className="btn-open-qr">
+                    <Smartphone size={14} />
+                    <span>{isSi ? 'Install App (iOS/Android)' : 'Install App'}</span>
+                  </button>
                 </div>
               </div>
 
