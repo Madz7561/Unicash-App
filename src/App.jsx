@@ -17,6 +17,9 @@ import {
   resetUserPasswordAdminApi,
   toggleUserSuspensionAdminApi,
   deleteUserAdminApi,
+  fetchNotificationsApi,
+  createNotificationApi,
+  deleteNotificationApi,
 } from './apiService';
 import {
   Plus,
@@ -151,6 +154,15 @@ export default function App() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const loadedBuildTimeRef = useRef(null);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+
+  // Global Admin Notifications + Bell Icon Drawer
+  const [notifications, setNotifications] = useState([]);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [lastReadNotifTs, setLastReadNotifTs] = useState(0);
+  const [adminNotifTitle, setAdminNotifTitle] = useState('');
+  const [adminNotifMsg, setAdminNotifMsg] = useState('');
+  const [adminNotifType, setAdminNotifType] = useState('update');
+  const [adminNotifSending, setAdminNotifSending] = useState(false);
 
   // Quick Expense Widget Mode (?quick=1 for Android & iOS Home/Lock Screen Widgets)
   const [isQuickWidgetOpen, setIsQuickWidgetOpen] = useState(() => {
@@ -374,6 +386,65 @@ export default function App() {
       }
     } catch {
       showToast(isSi ? '⚠️ APK download කළ නොහැක.' : '⚠️ Could not download APK.');
+    }
+  };
+
+  // Load & poll global notifications from Admin
+  const loadNotifications = async () => {
+    const list = await fetchNotificationsApi();
+    setNotifications(list);
+  };
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const savedRead = Number(localStorage.getItem(`unicash_last_read_notif_${currentUser.id}`) || 0);
+    setLastReadNotifTs(savedRead);
+    loadNotifications();
+    const timer = setInterval(loadNotifications, 30000);
+    return () => clearInterval(timer);
+  }, [currentUser?.id]);
+
+  const unreadNotifsCount =
+    notifications.filter(n => (n.createdAt || 0) > lastReadNotifTs).length + (updateAvailable ? 1 : 0);
+
+  const handleOpenNotifications = () => {
+    setIsNotifOpen(true);
+    if (currentUser?.id) {
+      const now = Date.now();
+      setLastReadNotifTs(now);
+      localStorage.setItem(`unicash_last_read_notif_${currentUser.id}`, String(now));
+    }
+  };
+
+  const handleSendAdminNotification = async (e) => {
+    e.preventDefault();
+    if (!adminNotifTitle.trim() || !adminNotifMsg.trim()) return;
+    setAdminNotifSending(true);
+    const newNotif = {
+      id: 'notif-' + Date.now(),
+      title: adminNotifTitle.trim(),
+      message: adminNotifMsg.trim(),
+      type: adminNotifType,
+      author: currentUser?.name || 'Admin',
+      createdAt: Date.now(),
+    };
+    const ok = await createNotificationApi(newNotif);
+    setAdminNotifSending(false);
+    if (ok) {
+      setAdminNotifTitle('');
+      setAdminNotifMsg('');
+      setNotifications(prev => [newNotif, ...prev]);
+      showToast(isSi ? '📢 Notification එක සියලුම දෙනාට යවන ලදී!' : '📢 Notification sent to all users!');
+    } else {
+      showToast(isSi ? '❌ Notification යැවීමට නොහැකි විය.' : '❌ Failed to send notification.');
+    }
+  };
+
+  const handleDeleteAdminNotification = async (id) => {
+    const ok = await deleteNotificationApi(id);
+    if (ok) {
+      setNotifications(prev => prev.filter(n => n.id !== id));
+      showToast(isSi ? '🗑️ Notification මකන ලදී' : '🗑️ Notification deleted');
     }
   };
 
@@ -1732,6 +1803,19 @@ export default function App() {
                 title="Theme"
               >
                 {settings.darkMode ? <Sun size={16} /> : <Moon size={16} />}
+              </button>
+
+              {/* Top-Right Notification Bell Icon */}
+              <button
+                type="button"
+                onClick={handleOpenNotifications}
+                className="icon-btn-minimal btn-notif-bell"
+                title={isSi ? 'දැනුම්දීම් (Notifications)' : 'Notifications'}
+              >
+                <Bell size={16} />
+                {unreadNotifsCount > 0 && (
+                  <span className="notif-count-badge">{unreadNotifsCount > 9 ? '9+' : unreadNotifsCount}</span>
+                )}
               </button>
             </div>
           </div>
@@ -3722,6 +3806,62 @@ export default function App() {
         {/* ================= TAB 6: ADMIN CONTROL PANEL ================= */}
         {activeTab === 'admin' && isAdmin && (
           <main className="tab-content admin-tab-content modern-glass-theme">
+            {/* Admin Broadcast Notification / Update Alert Card */}
+            <form className="admin-broadcast-card" onSubmit={handleSendAdminNotification}>
+              <div className="modal-title-row" style={{ marginBottom: 0 }}>
+                <div className="title-with-icon">
+                  <Bell size={18} className="text-accent" />
+                  <h4 style={{ margin: 0 }}>{isSi ? '📢 සියලුම Users ලාට Notification / Update පණිවිඩයක් යවන්න' : '📢 Broadcast Notification / Update Alert'}</h4>
+                </div>
+              </div>
+              <div className="admin-broadcast-row">
+                <input
+                  type="text"
+                  placeholder={isSi ? 'මාතෘකාව (උදා: 🚀 නව Update v2.2)' : 'Title (e.g. 🚀 New Update v2.2)'}
+                  value={adminNotifTitle}
+                  onChange={e => setAdminNotifTitle(e.target.value)}
+                  className="clean-box-input"
+                  style={{ flex: 2, minWidth: '180px' }}
+                  required
+                />
+                <select
+                  value={adminNotifType}
+                  onChange={e => setAdminNotifType(e.target.value)}
+                  className="clean-select"
+                  style={{ flex: 1, minWidth: '130px' }}
+                >
+                  <option value="update">🚀 Update Alert</option>
+                  <option value="info">📢 Announcement</option>
+                </select>
+              </div>
+              <div className="admin-broadcast-row">
+                <input
+                  type="text"
+                  placeholder={isSi ? 'පණිවිඩය ලියන්න...' : 'Write notification message for all users...'}
+                  value={adminNotifMsg}
+                  onChange={e => setAdminNotifMsg(e.target.value)}
+                  className="clean-box-input"
+                  style={{ flex: 3, minWidth: '200px' }}
+                  required
+                />
+                <button type="submit" disabled={adminNotifSending} className="btn-inapp-update">
+                  {adminNotifSending ? '...' : (isSi ? '📢 යවන්න' : '📢 Send All')}
+                </button>
+              </div>
+              {notifications.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.25rem' }}>
+                  {notifications.slice(0, 3).map(n => (
+                    <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.03)', padding: '0.4rem 0.65rem', borderRadius: '0.6rem' }}>
+                      <span>{n.type === 'update' ? '🚀' : '📢'} <strong>{n.title}</strong> — {n.message}</span>
+                      <button type="button" onClick={() => handleDeleteAdminNotification(n.id)} className="btn-trash-min" title="Delete">
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </form>
+
             {/* Top Glass Header Bar */}
             <div className="glass-header-card">
               <div className="glass-header-top">
@@ -4325,6 +4465,63 @@ export default function App() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= NOTIFICATIONS MODAL (ADMIN ALERTS & UPDATES) ================= */}
+      {isNotifOpen && (
+        <div className="mini-modal-overlay" onClick={() => setIsNotifOpen(false)}>
+          <div className="mini-modal-card" onClick={e => e.stopPropagation()}>
+            <div className="modal-title-row">
+              <div className="title-with-icon">
+                <Bell size={20} className="text-accent" />
+                <h4>{isSi ? '🔔 දැනුම්දීම් සහ Updates' : '🔔 Notifications & Updates'}</h4>
+              </div>
+              <button onClick={() => setIsNotifOpen(false)} className="btn-modal-close">✕</button>
+            </div>
+
+            <div className="notif-list-stack">
+              {updateAvailable && (
+                <div className="notif-item-card is-update">
+                  <div className="notif-item-head">
+                    <span className="notif-item-title">🚀 {isSi ? 'අලුත් App Update එකක් ඇත!' : 'New App Update Available!'}</span>
+                    <button type="button" onClick={applyAppUpdate} className="btn-inapp-update">
+                      {isSi ? 'Update කරන්න' : 'Update Now'}
+                    </button>
+                  </div>
+                  <div className="notif-item-body">
+                    {isSi ? 'නවතම විශේෂාංග ලබාගැනීමට Update button එක ඔබන්න.' : 'Tap Update Now to load the latest version of UniCash.'}
+                  </div>
+                </div>
+              )}
+
+              {notifications.length === 0 && !updateAvailable ? (
+                <div className="empty-simple">
+                  <p>{isSi ? 'දැනට අලුත් දැනුම්දීම් කිසිවක් නැත' : 'No notifications yet'}</p>
+                </div>
+              ) : (
+                notifications.map(n => (
+                  <div key={n.id} className={`notif-item-card ${n.type === 'update' ? 'is-update' : ''}`}>
+                    <div className="notif-item-head">
+                      <span className="notif-item-title">
+                        {n.type === 'update' ? '🚀 ' : '📢 '}{n.title}
+                      </span>
+                      <span className="notif-item-date">
+                        {n.createdAt ? new Date(n.createdAt).toLocaleDateString() : ''}
+                      </span>
+                    </div>
+                    <div className="notif-item-body">{n.message}</div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="modal-actions-row" style={{ marginTop: '0.85rem' }}>
+              <button onClick={() => setIsNotifOpen(false)} className="btn-modal-confirm">
+                {isSi ? 'වසන්න' : 'Close'}
+              </button>
+            </div>
           </div>
         </div>
       )}

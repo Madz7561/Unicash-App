@@ -506,3 +506,45 @@ export async function deleteUserAdminApi(userId) {
     return false;
   }
 }
+
+// 15. Global Admin Notifications (visible to all users)
+export async function fetchNotificationsApi() {
+  try {
+    const res = await fetch(`${FIREBASE_BASE_URL}/notifications.json`);
+    if (res.ok) {
+      const data = await safeJson(res);
+      if (!data) return [];
+      const list = Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean);
+      return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+  } catch (err) {
+    console.warn('Fetch notifications error:', err);
+  }
+  return [];
+}
+
+export async function createNotificationApi(notif) {
+  try {
+    const res = await fetch(`${FIREBASE_BASE_URL}/notifications/${notif.id}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(notif),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('Create notification error:', err);
+    return false;
+  }
+}
+
+export async function deleteNotificationApi(notifId) {
+  try {
+    const res = await fetch(`${FIREBASE_BASE_URL}/notifications/${notifId}.json`, {
+      method: 'DELETE',
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('Delete notification error:', err);
+    return false;
+  }
+}
