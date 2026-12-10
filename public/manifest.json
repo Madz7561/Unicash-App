@@ -1,6 +1,7 @@
 {
   "name": "UniCash by Madz system",
-  "short_name": "Madz system",
+  "short_name": "UniCash",
+  "description": "Smart Campus Wallet & Quick Expense Tracker",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b101b",
@@ -10,12 +11,44 @@
     {
       "src": "/apple-touch-icon.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/apple-touch-icon.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick Add Expense",
+      "short_name": "Quick Add",
+      "description": "Add a quick expense in 1 tap",
+      "url": "/?quick=1",
+      "icons": [{ "src": "/apple-touch-icon.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Add Lunch",
+      "short_name": "Lunch",
+      "description": "Log lunch expense",
+      "url": "/?quick=1&cat=lunch",
+      "icons": [{ "src": "/apple-touch-icon.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Add Breakfast",
+      "short_name": "Breakfast",
+      "description": "Log breakfast expense",
+      "url": "/?quick=1&cat=breakfast",
+      "icons": [{ "src": "/apple-touch-icon.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Add Transport",
+      "short_name": "Bus / Travel",
+      "description": "Log bus or transport expense",
+      "url": "/?quick=1&cat=transport",
+      "icons": [{ "src": "/apple-touch-icon.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
