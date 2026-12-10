@@ -287,6 +287,11 @@ export default function App() {
     }
   }, [isAdmin, activeTab]);
 
+  // Always scroll to top when switching tabs (fixes landing at bottom from View All CTA)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeTab]);
+
   useEffect(() => {
     // Check every 30 seconds if day has rolled over at 12:00 AM midnight
     const checkMidnightInterval = setInterval(() => {
@@ -1884,7 +1889,13 @@ export default function App() {
 
             {/* Friend Debts / IOUs Dashboard Reminder Banner */}
             {totalPendingDebtsCount > 0 && (
-              <div className="friend-loan-notice" onClick={() => setActiveTab('loans')}>
+              <div
+                className="friend-loan-notice"
+                onClick={() => {
+                  setActiveTab('loans');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
                 <div className="loan-notice-left">
                   <div className="loan-notice-icon-box">
                     <Users size={18} />
@@ -2404,7 +2415,13 @@ export default function App() {
             </section>
 
             {/* Quick Link to Dedicated History Tab */}
-            <div className="wallet-history-cta" onClick={() => setActiveTab('history')}>
+            <div
+              className="wallet-history-cta"
+              onClick={() => {
+                setActiveTab('history');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
               <div className="wallet-history-cta-left">
                 <div className="wallet-history-cta-icon">
                   <Receipt size={18} />
