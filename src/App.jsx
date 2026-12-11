@@ -317,6 +317,13 @@ export default function App() {
     }
   }, [isAdmin, activeTab]);
 
+  // Dedicated ADMIN account opens directly into Admin tab only
+  useEffect(() => {
+    if (isAdmin) {
+      setActiveTab('admin');
+    }
+  }, [isAdmin]);
+
   // Always scroll to top when switching tabs (fixes landing at bottom from View All CTA)
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1904,54 +1911,58 @@ export default function App() {
 
           {/* Navigation Tabs (Row 2: Full Width & Evenly Distributed) */}
           <nav className="nav-tabs">
-            <button
-              onClick={() => setActiveTab('wallet')}
-              className={`tab-btn ${activeTab === 'wallet' ? 'active' : ''}`}
-            >
-              <Wallet size={16} />
-              <span>{isSi ? 'මුදල්' : 'Wallet'}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('history')}
-              className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
-            >
-              <Receipt size={16} />
-              <span>{isSi ? 'ගනුදෙනු' : 'History'}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('loans')}
-              className={`tab-btn ${activeTab === 'loans' ? 'active' : ''}`}
-            >
-              <Users size={16} />
-              <span>{isSi ? 'ණය' : 'Debts'}</span>
-              {totalPendingDebtsCount > 0 && (
-                <span className="tab-counter-badge">{totalPendingDebtsCount}</span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('notes')}
-              className={`tab-btn ${activeTab === 'notes' ? 'active' : ''}`}
-            >
-              <StickyNote size={16} />
-              <span>{isSi ? 'සටහන්' : 'Notes'}</span>
-              {activeNotesCount > 0 && (
-                <span className="tab-counter-badge notes-badge">{activeNotesCount}</span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('analytics')}
-              className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
-            >
-              <PieChart size={16} />
-              <span>{isSi ? 'ප්‍රස්ථාර' : 'Charts'}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('settings')}
-              className={`tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
-            >
-              <Settings size={16} />
-              <span>{isSi ? 'සැකසුම්' : 'Settings'}</span>
-            </button>
+            {!isAdmin && (
+              <>
+                <button
+                  onClick={() => setActiveTab('wallet')}
+                  className={`tab-btn ${activeTab === 'wallet' ? 'active' : ''}`}
+                >
+                  <Wallet size={16} />
+                  <span>{isSi ? 'මුදල්' : 'Wallet'}</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('history')}
+                  className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+                >
+                  <Receipt size={16} />
+                  <span>{isSi ? 'ගනුදෙනු' : 'History'}</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('loans')}
+                  className={`tab-btn ${activeTab === 'loans' ? 'active' : ''}`}
+                >
+                  <Users size={16} />
+                  <span>{isSi ? 'ණය' : 'Debts'}</span>
+                  {totalPendingDebtsCount > 0 && (
+                    <span className="tab-counter-badge">{totalPendingDebtsCount}</span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setActiveTab('notes')}
+                  className={`tab-btn ${activeTab === 'notes' ? 'active' : ''}`}
+                >
+                  <StickyNote size={16} />
+                  <span>{isSi ? 'සටහන්' : 'Notes'}</span>
+                  {activeNotesCount > 0 && (
+                    <span className="tab-counter-badge notes-badge">{activeNotesCount}</span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setActiveTab('analytics')}
+                  className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
+                >
+                  <PieChart size={16} />
+                  <span>{isSi ? 'ප්‍රස්ථාර' : 'Charts'}</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('settings')}
+                  className={`tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
+                >
+                  <Settings size={16} />
+                  <span>{isSi ? 'සැකසුම්' : 'Settings'}</span>
+                </button>
+              </>
+            )}
             {isAdmin && (
               <button
                 onClick={() => setActiveTab('admin')}
@@ -1959,7 +1970,7 @@ export default function App() {
                 title="Admin Control Center"
               >
                 <Shield size={16} />
-                <span>Admin</span>
+                <span>Admin Control Panel</span>
               </button>
             )}
           </nav>
