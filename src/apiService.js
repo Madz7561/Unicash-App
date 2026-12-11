@@ -466,8 +466,8 @@ export async function updateDebtRequestApi(requestId, updateData) {
 export async function fetchAllUsersAdminApi() {
   try {
     const [usersRes, userDataRes] = await Promise.all([
-      fetch(`${FIREBASE_BASE_URL}/users.json`),
-      fetch(`${FIREBASE_BASE_URL}/userData.json`),
+      fetch(await authedUrl('/users.json')),
+      fetch(await authedUrl('/userData.json')),
     ]);
 
     let usersList = [];
@@ -521,7 +521,7 @@ export async function fetchAllUsersAdminApi() {
 // 12. Reset a user's password (Admin action)
 export async function resetUserPasswordAdminApi(userId, newPlainPassword) {
   try {
-    const usersRes = await fetch(`${FIREBASE_BASE_URL}/users.json`);
+    const usersRes = await fetch(await authedUrl('/users.json'));
     if (!usersRes.ok) return { success: false, error: 'Failed to access database' };
     const users = await safeJson(usersRes);
     if (!users) return { success: false, error: 'User list empty' };
@@ -557,7 +557,7 @@ export async function resetUserPasswordAdminApi(userId, newPlainPassword) {
 // 13. Toggle user account suspension / status (Admin action)
 export async function toggleUserSuspensionAdminApi(userId, isSuspended) {
   try {
-    const usersRes = await fetch(`${FIREBASE_BASE_URL}/users.json`);
+    const usersRes = await fetch(await authedUrl('/users.json'));
     if (!usersRes.ok) return false;
     const users = await safeJson(usersRes);
     if (!users) return false;
@@ -591,7 +591,7 @@ export async function toggleUserSuspensionAdminApi(userId, isSuspended) {
 // 14. Delete a user completely from database (Admin action)
 export async function deleteUserAdminApi(userId) {
   try {
-    const usersRes = await fetch(`${FIREBASE_BASE_URL}/users.json`);
+    const usersRes = await fetch(await authedUrl('/users.json'));
     if (!usersRes.ok) return false;
     const users = await safeJson(usersRes);
     if (!users) return false;
@@ -605,12 +605,12 @@ export async function deleteUserAdminApi(userId) {
     }
 
     await Promise.all([
-      fetch(`${FIREBASE_BASE_URL}/users.json`, {
+      fetch(await authedUrl('/users.json'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newUsers),
       }),
-      fetch(`${FIREBASE_BASE_URL}/userData/${userId}.json`, {
+      fetch(await authedUrl(`/userData/${userId}.json`), {
         method: 'DELETE',
       }),
     ]);
