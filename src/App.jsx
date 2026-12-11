@@ -20,6 +20,9 @@ import {
   fetchNotificationsApi,
   createNotificationApi,
   deleteNotificationApi,
+  submitFeedbackApi,
+  fetchFeedbacksApi,
+  deleteFeedbackApi,
 } from './apiService';
 import {
   Plus,
@@ -164,11 +167,16 @@ export default function App() {
   const [adminNotifType, setAdminNotifType] = useState('update');
   const [adminNotifSending, setAdminNotifSending] = useState(false);
 
+  // Customer Feedback & Feature Requests
+  const [feedbackType, setFeedbackType] = useState('feature');
+  const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [feedbackSending, setFeedbackSending] = useState(false);
+  const [adminFeedbacks, setAdminFeedbacks] = useState([]);
+
   // Customer Feature Request & Feedback States
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [feedbackCategory, setFeedbackCategory] = useState('feature'); // 'feature' | 'improvement' | 'bug'
   const [feedbackText, setFeedbackText] = useState('');
-  const [feedbackSending, setFeedbackSending] = useState(false);
 
   // Quick Expense Widget Mode (?quick=1 for Android & iOS Home/Lock Screen Widgets)
   const [isQuickWidgetOpen, setIsQuickWidgetOpen] = useState(() => {
@@ -305,6 +313,7 @@ export default function App() {
   useEffect(() => {
     if (isAdmin && activeTab === 'admin') {
       loadAdminUsers();
+      fetchFeedbacksApi().then(setAdminFeedbacks);
     }
   }, [isAdmin, activeTab]);
 
@@ -487,6 +496,37 @@ export default function App() {
     if (ok) {
       setNotifications(prev => prev.filter(n => n.id !== id));
       showToast(isSi ? '🗑️ Notification මකන ලදී' : '🗑️ Notification deleted');
+    }
+  };
+
+  const handleSendFeedback = async (e) => {
+    e.preventDefault();
+    if (!feedbackMsg.trim() || !currentUser) return;
+    setFeedbackSending(true);
+    const fb = {
+      id: 'fb-' + Date.now(),
+      userId: currentUser.id,
+      username: currentUser.username,
+      name: currentUser.name,
+      type: feedbackType,
+      message: feedbackMsg.trim(),
+      createdAt: Date.now(),
+    };
+    const ok = await submitFeedbackApi(fb);
+    setFeedbackSending(false);
+    if (ok) {
+      setFeedbackMsg('');
+      showToast(isSi ? '🙏 ඔබගේ අදහස Admin වෙත යවන ලදී!' : '🙏 Feedback sent to Admin! Thank you!');
+    } else {
+      showToast(isSi ? '❌ යැවීමට නොහැකි විය.' : '❌ Failed to send feedback.');
+    }
+  };
+
+  const handleDeleteFeedback = async (id) => {
+    const ok = await deleteFeedbackApi(id);
+    if (ok) {
+      setAdminFeedbacks(prev => prev.filter(f => f.id !== id));
+      showToast(isSi ? '🗑️ Feedback මකන ලදී' : '🗑️ Feedback deleted');
     }
   };
 
@@ -3786,6 +3826,46 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Customer Feedback & Feature Requests */}
+              <form className="admin-broadcast-card" style={{ marginTop: '0.85rem', marginBottom: 0 }} onSubmit={handleSendFeedback}>
+                <div className="modal-title-row" style={{ marginBottom: 0 }}>
+                  <div className="title-with-icon">
+                    <MessageSquare size={18} className="text-accent" />
+                    <h4 style={{ margin: 0 }}>{isSi ? '💬 අදහස් සහ නව යෝජනා (Feedback)' : '💬 Suggestions & Feature Requests'}</h4>
+                  </div>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  {isSi
+                    ? 'App එකේ අලුතින් එකතු වෙන්න ඕන දේවල් හෝ ගැටළු Admin වෙත කෙලින්ම යවන්න:'
+                    : 'Tell us what features or improvements you want next in UniCash:'}
+                </p>
+                <div className="admin-broadcast-row">
+                  <select
+                    value={feedbackType}
+                    onChange={e => setFeedbackType(e.target.value)}
+                    className="clean-select"
+                    style={{ flex: 1, minWidth: '140px' }}
+                  >
+                    <option value="feature">💡 {isSi ? 'නව විශේෂාංගයක්' : 'Feature Request'}</option>
+                    <option value="ui">✨ {isSi ? 'UI / Design වෙනසක්' : 'UI / Design'}</option>
+                    <option value="bug">🐛 {isSi ? 'දෝෂයක් (Bug)' : 'Bug Report'}</option>
+                    <option value="general">💬 {isSi ? 'වෙනත් අදහසක්' : 'General'}</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder={isSi ? 'ඔබගේ අදහස මෙතන ලියන්න...' : 'Write your suggestion here...'}
+                    value={feedbackMsg}
+                    onChange={e => setFeedbackMsg(e.target.value)}
+                    className="clean-box-input"
+                    style={{ flex: 2, minWidth: '200px' }}
+                    required
+                  />
+                  <button type="submit" disabled={feedbackSending} className="btn-inapp-update">
+                    {feedbackSending ? '...' : (isSi ? 'යවන්න' : 'Send')}
+                  </button>
+                </div>
+              </form>
+
               {/* Download / Install UniCash App */}
               <div className="iphone-setting-box">
                 <div className="iphone-setting-info">
@@ -3981,6 +4061,32 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {/* Admin Customer Feedbacks Inbox */}
+            {adminFeedbacks.length > 0 && (
+              <div className="admin-broadcast-card">
+                <div className="modal-title-row" style={{ marginBottom: 0 }}>
+                  <div className="title-with-icon">
+                    <MessageSquare size={18} className="text-accent" />
+                    <h4 style={{ margin: 0 }}>
+                      {isSi ? `💬 පරිශීලක අදහස් (${adminFeedbacks.length})` : `💬 Customer Feedback (${adminFeedbacks.length})`}
+                    </h4>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', maxHeight: '220px', overflowY: 'auto' }}>
+                  {adminFeedbacks.map(fb => (
+                    <div key={fb.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', background: 'rgba(255,255,255,0.04)', padding: '0.55rem 0.75rem', borderRadius: '0.75rem' }}>
+                      <div>
+                        <strong>@{fb.username}</strong> <span style={{ opacity: 0.7 }}>({fb.type})</span>: {fb.message}
+                      </div>
+                      <button type="button" onClick={() => handleDeleteFeedback(fb.id)} className="btn-trash-min" title="Delete">
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Top Glass Header Bar */}
             <div className="glass-header-card">
