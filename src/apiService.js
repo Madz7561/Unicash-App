@@ -52,10 +52,11 @@ async function authedUrl(path) {
 async function firebaseSignIn(username, password) {
   try {
     const email = `${String(username).trim().toLowerCase()}@unicash.app`;
+    const fbPass = String(password).length < 6 ? `${password}_unicash` : String(password);
     const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, returnSecureToken: true }),
+      body: JSON.stringify({ email, password: fbPass, returnSecureToken: true }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -69,10 +70,11 @@ async function firebaseSignIn(username, password) {
 async function firebaseSignUp(username, password) {
   try {
     const email = `${String(username).trim().toLowerCase()}@unicash.app`;
+    const fbPass = String(password).length < 6 ? `${password}_unicash` : String(password);
     const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, returnSecureToken: true }),
+      body: JSON.stringify({ email, password: fbPass, returnSecureToken: true }),
     });
     if (res.ok) {
       const data = await res.json();
