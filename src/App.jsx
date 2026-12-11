@@ -164,6 +164,12 @@ export default function App() {
   const [adminNotifType, setAdminNotifType] = useState('update');
   const [adminNotifSending, setAdminNotifSending] = useState(false);
 
+  // Customer Feature Request & Feedback States
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
+  const [feedbackCategory, setFeedbackCategory] = useState('feature'); // 'feature' | 'improvement' | 'bug'
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSending, setFeedbackSending] = useState(false);
+
   // Quick Expense Widget Mode (?quick=1 for Android & iOS Home/Lock Screen Widgets)
   const [isQuickWidgetOpen, setIsQuickWidgetOpen] = useState(() => {
     try {
@@ -404,8 +410,44 @@ export default function App() {
     return () => clearInterval(timer);
   }, [currentUser?.id]);
 
+  const publicNotifications = notifications.filter(n => n.type !== 'feedback');
+  const customerFeedbackList = notifications.filter(n => n.type === 'feedback');
+
   const unreadNotifsCount =
-    notifications.filter(n => (n.createdAt || 0) > lastReadNotifTs).length + (updateAvailable ? 1 : 0);
+    publicNotifications.filter(n => (n.createdAt || 0) > lastReadNotifTs).length + (updateAvailable ? 1 : 0);
+
+  const handleSendCustomerFeedback = async (e) => {
+    e.preventDefault();
+    if (!feedbackText.trim()) return;
+    setFeedbackSending(true);
+
+    const categoryLabels = {
+      feature: '✨ New Feature Request',
+      improvement: '⚡ App Improvement',
+      bug: '🐞 Bug / Issue Report',
+    };
+
+    const newFeedback = {
+      id: 'fb-' + Date.now(),
+      title: `${categoryLabels[feedbackCategory] || '💡 Feedback'} (@${currentUser?.username || 'user'})`,
+      message: feedbackText.trim(),
+      type: 'feedback',
+      author: `${currentUser?.name || 'User'} (@${currentUser?.username || ''})`,
+      createdAt: Date.now(),
+    };
+
+    const ok = await createNotificationApi(newFeedback);
+    setFeedbackSending(false);
+
+    if (ok) {
+      setNotifications(prev => [newFeedback, ...prev]);
+      setFeedbackText('');
+      setFeedbackModalOpen(false);
+      showToast(isSi ? '🙏 ඔබගේ අදහස සාර්ථකව යවන ලදී! ස්තූතියි.' : '🙏 Thank you! Your suggestion has been sent.');
+    } else {
+      showToast(isSi ? '❌ යැවීමට නොහැකි විය. නැවත උත්සාහ කරන්න.' : '❌ Failed to send feedback. Please try again.');
+    }
+  };
 
   const handleOpenNotifications = () => {
     setIsNotifOpen(true);
@@ -3698,6 +3740,29 @@ export default function App() {
                 </button>
               </div>
 
+              {/* Customer Feature Request & Feedback Option */}
+              <div className="iphone-setting-box">
+                <div className="iphone-setting-info">
+                  <Sparkles size={24} className="text-accent" />
+                  <div>
+                    <h4>{isSi ? '💡 අලුත් අදහස් සහ වෙනස්කම් (Feedback)' : '💡 Suggest Features & Improvements'}</h4>
+                    <p>
+                      {isSi
+                        ? 'App එකට තවත් එකතු විය යුතු අලුත් පහසුකම් හෝ වෙනස්කම් ගැන අපට කියන්න'
+                        : 'Tell us what new features or changes you would like to see in UniCash'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFeedbackModalOpen(true)}
+                  className="btn-open-qr"
+                >
+                  <MessageSquare size={14} />
+                  <span>{isSi ? 'අදහස් එවන්න' : 'Send Idea'}</span>
+                </button>
+              </div>
+
               {/* Madz system Developer Info Card */}
               <div className="madz-system-card">
                 <div className="madz-header">
@@ -3848,9 +3913,9 @@ export default function App() {
                   {adminNotifSending ? '...' : (isSi ? '📢 යවන්න' : '📢 Send All')}
                 </button>
               </div>
-              {notifications.length > 0 && (
+              {publicNotifications.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.25rem' }}>
-                  {notifications.slice(0, 3).map(n => (
+                  {publicNotifications.slice(0, 3).map(n => (
                     <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.03)', padding: '0.4rem 0.65rem', borderRadius: '0.6rem' }}>
                       <span>{n.type === 'update' ? '🚀' : '📢'} <strong>{n.title}</strong> — {n.message}</span>
                       <button type="button" onClick={() => handleDeleteAdminNotification(n.id)} className="btn-trash-min" title="Delete">
@@ -3861,6 +3926,61 @@ export default function App() {
                 </div>
               )}
             </form>
+
+            {/* Admin View: Customer Feature Requests & Feedback */}
+            <div className="admin-broadcast-card" style={{ marginTop: '0.75rem' }}>
+              <div className="modal-title-row" style={{ marginBottom: '0.35rem' }}>
+                <div className="title-with-icon">
+                  <MessageSquare size={18} className="text-accent" />
+                  <h4 style={{ margin: 0 }}>
+                    {isSi
+                      ? `💡 පාරිභෝගික අදහස් සහ ඉල්ලීම් (${customerFeedbackList.length})`
+                      : `💡 Customer Feedback & Feature Requests (${customerFeedbackList.length})`}
+                  </h4>
+                </div>
+              </div>
+              {customerFeedbackList.length === 0 ? (
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
+                  {isSi ? 'තවම පාරිභෝගිකයින්ගෙන් අදහස් ලැබී නැත.' : 'No customer suggestions submitted yet.'}
+                </p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {customerFeedbackList.map(fb => (
+                    <div
+                      key={fb.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: '0.6rem',
+                        fontSize: '0.8rem',
+                        background: 'rgba(255,255,255,0.04)',
+                        padding: '0.6rem 0.75rem',
+                        borderRadius: '0.65rem',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 600, marginBottom: '0.15rem' }}>
+                          {fb.title}{' '}
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                            • {fb.createdAt ? new Date(fb.createdAt).toLocaleDateString() : ''}
+                          </span>
+                        </div>
+                        <div style={{ color: 'var(--text-muted)', lineHeight: 1.4 }}>{fb.message}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAdminNotification(fb.id)}
+                        className="btn-trash-min"
+                        title="Delete feedback"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Top Glass Header Bar */}
             <div className="glass-header-card">
@@ -4496,12 +4616,12 @@ export default function App() {
                 </div>
               )}
 
-              {notifications.length === 0 && !updateAvailable ? (
+              {publicNotifications.length === 0 && !updateAvailable ? (
                 <div className="empty-simple">
                   <p>{isSi ? 'දැනට අලුත් දැනුම්දීම් කිසිවක් නැත' : 'No notifications yet'}</p>
                 </div>
               ) : (
-                notifications.map(n => (
+                publicNotifications.map(n => (
                   <div key={n.id} className={`notif-item-card ${n.type === 'update' ? 'is-update' : ''}`}>
                     <div className="notif-item-head">
                       <span className="notif-item-title">
@@ -4966,6 +5086,84 @@ export default function App() {
                   className="btn-modal-confirm"
                 >
                   {adminResetting ? (isSi ? 'සුරැකෙමින්...' : 'Updating...') : (isSi ? 'මුරපදය සුරකින්න' : 'Save New Password')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= CUSTOMER FEEDBACK & FEATURE REQUEST MODAL ================= */}
+      {feedbackModalOpen && (
+        <div className="mini-modal-overlay" onClick={() => !feedbackSending && setFeedbackModalOpen(false)}>
+          <div className="mini-modal-card" onClick={e => e.stopPropagation()}>
+            <div className="modal-title-row">
+              <div className="title-with-icon">
+                <Sparkles size={20} className="text-accent" />
+                <h4>{isSi ? '💡 ඔබගේ අදහස් / අලුත් ඉල්ලීම්' : '💡 Share Your Ideas & Feedback'}</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => !feedbackSending && setFeedbackModalOpen(false)}
+                className="btn-modal-close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="modal-help">
+              {isSi
+                ? 'UniCash App එක තවත් දියුණු කිරීමට ඔබ කැමති අලුත් විශේෂාංග හෝ වෙනස්කම් පහතින් ලියා එවන්න:'
+                : 'Let us know what features, improvements, or changes you would like us to add next:'}
+            </p>
+
+            <form onSubmit={handleSendCustomerFeedback} className="compact-loan-form">
+              <div className="form-field">
+                <label>{isSi ? 'වර්ගය (Category):' : 'Feedback Type:'}</label>
+                <select
+                  value={feedbackCategory}
+                  onChange={e => setFeedbackCategory(e.target.value)}
+                  className="clean-select"
+                >
+                  <option value="feature">✨ {isSi ? 'අලුත් පහසුකමක් (New Feature)' : 'New Feature Request'}</option>
+                  <option value="improvement">⚡ {isSi ? 'වෙනස්කමක් / දියුණු කිරීමක් (Improvement)' : 'App Improvement'}</option>
+                  <option value="bug">🐞 {isSi ? 'දෝෂයක් වාර්තා කිරීම (Bug / Issue)' : 'Report an Issue'}</option>
+                </select>
+              </div>
+
+              <div className="form-field">
+                <label>{isSi ? 'ඔබගේ අදහස විස්තර කරන්න *:' : 'Your Suggestion / Details *:'}</label>
+                <textarea
+                  required
+                  autoFocus
+                  rows={4}
+                  placeholder={
+                    isSi
+                      ? 'උදා: මාසික Budget report එකක් PDF විදිහට ගන්න පුළුවන් නම් හොඳයි...'
+                      : 'e.g. It would be great to have a monthly PDF summary or savings goal tracker...'
+                  }
+                  value={feedbackText}
+                  onChange={e => setFeedbackText(e.target.value)}
+                  className="clean-input clean-box-input note-textarea"
+                />
+              </div>
+
+              <div className="modal-actions-row">
+                <button
+                  type="button"
+                  disabled={feedbackSending}
+                  onClick={() => setFeedbackModalOpen(false)}
+                  className="btn-modal-cancel"
+                >
+                  {isSi ? 'අවලංගුයි' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={feedbackSending}
+                  className="btn-modal-confirm"
+                >
+                  <Send size={14} style={{ marginRight: '5px', verticalAlign: 'middle' }} />
+                  <span>{feedbackSending ? (isSi ? 'යවමින්...' : 'Sending...') : (isSi ? 'අදහස යවන්න' : 'Submit Feedback')}</span>
                 </button>
               </div>
             </form>

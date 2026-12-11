@@ -548,3 +548,45 @@ export async function deleteNotificationApi(notifId) {
     return false;
   }
 }
+
+// 16. Customer Feedback & Feature Requests
+export async function submitFeedbackApi(feedback) {
+  try {
+    const res = await fetch(`${FIREBASE_BASE_URL}/feedbacks/${feedback.id}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(feedback),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('Submit feedback error:', err);
+    return false;
+  }
+}
+
+export async function fetchFeedbacksApi() {
+  try {
+    const res = await fetch(`${FIREBASE_BASE_URL}/feedbacks.json`);
+    if (res.ok) {
+      const data = await safeJson(res);
+      if (!data) return [];
+      const list = Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean);
+      return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+  } catch (err) {
+    console.warn('Fetch feedbacks error:', err);
+  }
+  return [];
+}
+
+export async function deleteFeedbackApi(feedbackId) {
+  try {
+    const res = await fetch(`${FIREBASE_BASE_URL}/feedbacks/${feedbackId}.json`, {
+      method: 'DELETE',
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('Delete feedback error:', err);
+    return false;
+  }
+}
