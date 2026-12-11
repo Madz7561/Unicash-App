@@ -1,5 +1,87 @@
-// Firebase Realtime Database Service for UniCash
+// Firebase Realtime Database & Auth Service for UniCash
 const FIREBASE_BASE_URL = 'https://unicash-app-fb12a-default-rtdb.firebaseio.com';
+const FIREBASE_API_KEY = 'AIzaSyBA8k0x143Uubj47Mra8l4xCy-ula2slNY';
+const AUTH_STORAGE_KEY = 'unicash_fb_auth';
+
+function saveFbAuth(data) {
+  try {
+    if (!data?.idToken) return;
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+      idToken: data.idToken,
+      refreshToken: data.refreshToken || '',
+      expiresAt: Date.now() + (Number(data.expiresIn || 3600) - 120) * 1000,
+    }));
+  } catch {}
+}
+
+async function getValidIdToken() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed.idToken && parsed.expiresAt > Date.now()) {
+      return parsed.idToken;
+    }
+    if (parsed.refreshToken) {
+      const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(parsed.refreshToken)}`,
+      });
+      if (res.ok) {
+        const json = await res.json();
+        saveFbAuth({
+          idToken: json.id_token,
+          refreshToken: json.refresh_token,
+          expiresIn: json.expires_in,
+        });
+        return json.id_token;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+async function authedUrl(path) {
+  const token = await getValidIdToken();
+  return token
+    ? `${FIREBASE_BASE_URL}${path}?auth=${encodeURIComponent(token)}`
+    : `${FIREBASE_BASE_URL}${path}`;
+}
+
+async function firebaseSignIn(username, password) {
+  try {
+    const email = `${String(username).trim().toLowerCase()}@unicash.app`;
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      saveFbAuth(data);
+      return data.idToken;
+    }
+  } catch {}
+  return null;
+}
+
+async function firebaseSignUp(username, password) {
+  try {
+    const email = `${String(username).trim().toLowerCase()}@unicash.app`;
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      saveFbAuth(data);
+      return data.idToken;
+    }
+  } catch {}
+  return null;
+}
 
 // Standard Web Crypto SHA-256 hash function (built-in to all modern browsers)
 export async function sha256Hex(message) {
@@ -43,7 +125,8 @@ export async function fetchNetworkInfo() {
 // 2. Fetch all users from Firebase
 export async function getFirebaseUsers() {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/users.json`);
+    const url = await authedUrl('/users.json');
+    const res = await fetch(url);
     if (res.ok) {
       const data = await safeJson(res);
       if (!data) return [];
@@ -62,7 +145,10 @@ export async function loginApi(username, password) {
   const cleanPassword = String(password || '').trim();
   const passwordHash = await sha256Hex(cleanPassword);
 
-  // Try Firebase first
+  // Try Firebase Auth first so we have an idToken for secured RTDB rules
+  let fbToken = await firebaseSignIn(cleanUsername, cleanPassword);
+
+  // Try Firebase RTDB
   try {
     const users = await getFirebaseUsers();
     if (users && users.length > 0) {
@@ -74,8 +160,14 @@ export async function loginApi(username, password) {
         return { success: false, error: 'Invalid username or password' };
       }
 
+      // Auto-migrate legacy user into Firebase Auth if they didn't have an Auth account yet
+      if (!fbToken) {
+        fbToken = await firebaseSignUp(cleanUsername, cleanPassword);
+      }
+
       // Fetch user data from Firebase
-      const dataRes = await fetch(`${FIREBASE_BASE_URL}/userData/${user.id}.json`);
+      const dataUrl = await authedUrl(`/userData/${user.id}.json`);
+      const dataRes = await fetch(dataUrl);
       let userData = {
         transactions: [],
         settings: { currency: 'Rs.', language: 'en', darkMode: true },
@@ -214,7 +306,7 @@ export async function registerApi({ username, password, name, avatar, initialBal
 // 5. Fetch user data
 export async function fetchUserDataApi(userId) {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/userData/${userId}.json`);
+    const res = await fetch(await authedUrl(`/userData/${userId}.json`));
     if (res.ok) {
       const data = await safeJson(res);
       if (data) {
@@ -239,7 +331,7 @@ export async function fetchUserDataApi(userId) {
 // 6. Save user data
 export async function saveUserDataApi(payload) {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/userData/${payload.id}.json`, {
+    const res = await fetch(await authedUrl(`/userData/${payload.id}.json`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -510,7 +602,7 @@ export async function deleteUserAdminApi(userId) {
 // 15. Global Admin Notifications (visible to all users)
 export async function fetchNotificationsApi() {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/notifications.json`);
+    const res = await fetch(await authedUrl('/notifications.json'));
     if (res.ok) {
       const data = await safeJson(res);
       if (!data) return [];
@@ -525,7 +617,7 @@ export async function fetchNotificationsApi() {
 
 export async function createNotificationApi(notif) {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/notifications/${notif.id}.json`, {
+    const res = await fetch(await authedUrl(`/notifications/${notif.id}.json`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(notif),
@@ -539,7 +631,7 @@ export async function createNotificationApi(notif) {
 
 export async function deleteNotificationApi(notifId) {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/notifications/${notifId}.json`, {
+    const res = await fetch(await authedUrl(`/notifications/${notifId}.json`), {
       method: 'DELETE',
     });
     return res.ok;
@@ -552,7 +644,7 @@ export async function deleteNotificationApi(notifId) {
 // 16. Customer Feedback & Feature Requests
 export async function submitFeedbackApi(feedback) {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/feedbacks/${feedback.id}.json`, {
+    const res = await fetch(await authedUrl(`/feedbacks/${feedback.id}.json`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(feedback),
@@ -566,7 +658,7 @@ export async function submitFeedbackApi(feedback) {
 
 export async function fetchFeedbacksApi() {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/feedbacks.json`);
+    const res = await fetch(await authedUrl('/feedbacks.json'));
     if (res.ok) {
       const data = await safeJson(res);
       if (!data) return [];
@@ -581,7 +673,7 @@ export async function fetchFeedbacksApi() {
 
 export async function deleteFeedbackApi(feedbackId) {
   try {
-    const res = await fetch(`${FIREBASE_BASE_URL}/feedbacks/${feedbackId}.json`, {
+    const res = await fetch(await authedUrl(`/feedbacks/${feedbackId}.json`), {
       method: 'DELETE',
     });
     return res.ok;
