@@ -3791,29 +3791,6 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Customer Feature Request & Feedback Option */}
-              <div className="iphone-setting-box">
-                <div className="iphone-setting-info">
-                  <Sparkles size={24} className="text-accent" />
-                  <div>
-                    <h4>{isSi ? '💡 අලුත් අදහස් සහ වෙනස්කම් (Feedback)' : '💡 Suggest Features & Improvements'}</h4>
-                    <p>
-                      {isSi
-                        ? 'App එකට තවත් එකතු විය යුතු අලුත් පහසුකම් හෝ වෙනස්කම් ගැන අපට කියන්න'
-                        : 'Tell us what new features or changes you would like to see in UniCash'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFeedbackModalOpen(true)}
-                  className="btn-open-qr"
-                >
-                  <MessageSquare size={14} />
-                  <span>{isSi ? 'අදහස් එවන්න' : 'Send Idea'}</span>
-                </button>
-              </div>
-
               {/* Madz system Developer Info Card */}
               <div className="madz-system-card">
                 <div className="madz-header">
