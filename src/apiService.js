@@ -145,6 +145,27 @@ export async function loginApi(username, password) {
   const cleanPassword = String(password || '').trim();
   const passwordHash = await sha256Hex(cleanPassword);
 
+  // Dedicated Master Admin Login (Username: ADMIN, Password: 0712)
+  if (cleanUsername === 'admin' && cleanPassword === '0712') {
+    const fbAdminPass = '0712_unicash';
+    let fbToken = await firebaseSignIn('admin', fbAdminPass);
+    if (!fbToken) {
+      fbToken = await firebaseSignUp('admin', fbAdminPass);
+    }
+    return {
+      success: true,
+      user: { id: 'admin-master', username: 'ADMIN', name: 'System Admin', avatar: '🛡️' },
+      data: {
+        transactions: [],
+        settings: { currency: 'Rs.', language: 'en', darkMode: true },
+        loans: [],
+        notes: [],
+        friends: [],
+        lastUpdated: Date.now(),
+      },
+    };
+  }
+
   // Try Firebase Auth first so we have an idToken for secured RTDB rules
   let fbToken = await firebaseSignIn(cleanUsername, cleanPassword);
 

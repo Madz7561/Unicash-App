@@ -289,11 +289,11 @@ export default function App() {
   const [adminNewPassword, setAdminNewPassword] = useState('');
   const [adminResetting, setAdminResetting] = useState(false);
 
-  // Check if current user has Admin privileges
+  // Check if current user has Admin privileges (dedicated ADMIN account only; madz7561 is a normal user)
   const isAdmin = useMemo(() => {
     if (!currentUser) return false;
     const u = String(currentUser.username || '').toLowerCase().trim();
-    return u === 'madz7561' || u === 'admin' || currentUser.role === 'admin';
+    return u === 'admin' || currentUser.role === 'admin';
   }, [currentUser]);
 
   // Load all users whenever Admin tab is opened
