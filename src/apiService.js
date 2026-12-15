@@ -49,9 +49,14 @@ async function authedUrl(path) {
     : `${FIREBASE_BASE_URL}${path}`;
 }
 
+function toAuthEmail(username) {
+  const clean = String(username || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._-]/g, '');
+  return `${clean || 'user'}@unicash.app`;
+}
+
 async function firebaseSignIn(username, password) {
   try {
-    const email = `${String(username).trim().toLowerCase()}@unicash.app`;
+    const email = toAuthEmail(username);
     const fbPass = String(password).length < 6 ? `${password}_unicash` : String(password);
     const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
       method: 'POST',
@@ -69,7 +74,7 @@ async function firebaseSignIn(username, password) {
 
 async function firebaseSignUp(username, password) {
   try {
-    const email = `${String(username).trim().toLowerCase()}@unicash.app`;
+    const email = toAuthEmail(username);
     const fbPass = String(password).length < 6 ? `${password}_unicash` : String(password);
     const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`, {
       method: 'POST',
