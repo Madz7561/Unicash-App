@@ -710,3 +710,48 @@ export async function deleteFeedbackApi(feedbackId) {
     return false;
   }
 }
+
+// 17. Self-service password reset by username (from Login page)
+export async function resetUserPasswordSelfApi(username, newPassword) {
+  try {
+    const cleanU = String(username || '').trim().toLowerCase().replace(/^@+/, '');
+    const cleanP = String(newPassword || '').trim();
+    if (!cleanU || !cleanP) return { success: false, error: 'Username and new password are required' };
+
+    const usersRes = await fetch(`${FIREBASE_BASE_URL}/users.json`);
+    if (!usersRes.ok) return { success: false, error: 'Could not reach database' };
+    const users = await safeJson(usersRes);
+    if (!users) return { success: false, error: 'No users found' };
+
+    const newHash = await sha256Hex(cleanP);
+    const matches = (u) => {
+      if (!u || !u.username) return false;
+      const uClean = String(u.username).trim().toLowerCase().replace(/^@+/, '');
+      return uClean === cleanU;
+    };
+
+    if (Array.isArray(users)) {
+      const idx = users.findIndex(matches);
+      if (idx === -1) return { success: false, error: 'Username not found' };
+      const res = await fetch(`${FIREBASE_BASE_URL}/users/${idx}/passwordHash.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newHash),
+      });
+      if (!res.ok) return { success: false, error: 'Permission denied by database rules' };
+      return { success: true };
+    } else {
+      const key = Object.keys(users).find(k => matches(users[k]));
+      if (!key) return { success: false, error: 'Username not found' };
+      const res = await fetch(`${FIREBASE_BASE_URL}/users/${key}/passwordHash.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newHash),
+      });
+      if (!res.ok) return { success: false, error: 'Permission denied by database rules' };
+      return { success: true };
+    }
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
