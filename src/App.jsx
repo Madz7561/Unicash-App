@@ -23,6 +23,7 @@ import {
   submitFeedbackApi,
   fetchFeedbacksApi,
   deleteFeedbackApi,
+  resetUserPasswordSelfApi,
 } from './apiService';
 import {
   Plus,
@@ -174,6 +175,7 @@ export default function App() {
   const [adminFeedbacks, setAdminFeedbacks] = useState([]);
   const [forgotPwOpen, setForgotPwOpen] = useState(false);
   const [forgotPwUsername, setForgotPwUsername] = useState('');
+  const [forgotPwNewPass, setForgotPwNewPass] = useState('');
   const [forgotPwSent, setForgotPwSent] = useState(false);
 
   // Customer Feature Request & Feedback States
@@ -1691,8 +1693,8 @@ export default function App() {
                 <div style={{ marginTop: '0.5rem', padding: '0.85rem', borderRadius: '0.9rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
                     {isSi
-                      ? 'ඔබගේ Username එක දමා Admin වෙත Reset Request එකක් යවන්න, නැතිනම් WhatsApp හරහා සම්බන්ධ වන්න:'
-                      : 'Enter your Username to request a password reset from Admin, or message on WhatsApp:'}
+                      ? 'ඔබගේ Username එක සහ අලුත් Password එක දමා මුරපදය වෙනස් කරගන්න:'
+                      : 'Enter your Username and a New Password to reset it directly:'}
                   </div>
                   <input
                     type="text"
@@ -1701,29 +1703,34 @@ export default function App() {
                     onChange={e => setForgotPwUsername(e.target.value)}
                     className="clean-input"
                   />
+                  <input
+                    type="password"
+                    placeholder={isSi ? 'අලුත් මුරපදය (New Password)' : 'New Password'}
+                    value={forgotPwNewPass}
+                    onChange={e => setForgotPwNewPass(e.target.value)}
+                    className="clean-input"
+                  />
                   {forgotPwSent ? (
                     <div style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 700 }}>
-                      ✅ {isSi ? 'Reset Request එක Admin වෙත යවන ලදී!' : 'Reset request sent to Admin!'}
+                      ✅ {isSi ? 'මුරපදය සාර්ථකව වෙනස් කරන ලදී! දැන් Login වෙන්න.' : 'Password updated! You can log in now.'}
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!forgotPwUsername.trim()) return;
-                        await submitFeedbackApi({
-                          id: 'pw-' + Date.now(),
-                          username: forgotPwUsername.trim(),
-                          name: forgotPwUsername.trim(),
-                          type: 'password_reset',
-                          message: `Password reset requested for @${forgotPwUsername.trim()}`,
-                          createdAt: Date.now(),
-                        });
-                        setForgotPwSent(true);
+                        if (!forgotPwUsername.trim() || !forgotPwNewPass.trim()) return;
+                        const res = await resetUserPasswordSelfApi(forgotPwUsername.trim(), forgotPwNewPass.trim());
+                        if (res.success) {
+                          setForgotPwSent(true);
+                          setForgotPwNewPass('');
+                        } else {
+                          setAuthError(res.error || 'Could not reset password');
+                        }
                       }}
                       className="btn-inapp-update"
                       style={{ width: '100%' }}
                     >
-                      {isSi ? '📩 Admin වෙත Reset Request යවන්න' : '📩 Request Reset from Admin'}
+                      {isSi ? '🔑 මුරපදය වෙනස් කරන්න (Reset Password)' : '🔑 Reset My Password'}
                     </button>
                   )}
                   <a
