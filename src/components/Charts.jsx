@@ -1,6 +1,24 @@
-import React, { useState, useMemo } from 'react';
-import { CATEGORIES } from '../constants';
+import React, { useState, useEffect, useMemo } from 'react';
+
+function useCountUp(target, duration = 1000) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    const end = Number(target) || 0;
+    let rafId;
+    const start = performance.now();
+    const tick = (now) => {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(Math.round(end * eased));
+      if (p < 1) rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, duration]);
+  return val;
+}
 import CategoryIcon from './CategoryIcon';
+import './Charts.css';
 import {
   TrendingUp,
   TrendingDown,
@@ -41,7 +59,12 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
   const [timeframe, setTimeframe] = useState('all'); // '7d' | '14d' | '30d' | 'all'
   const [hoveredSlice, setHoveredSlice] = useState(null);
   const [hoveredBar, setHoveredBar] = useState(null);
+  const [mountedAnim, setMountedAnim] = useState(false);
 
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMountedAnim(true));
+    return () => cancelAnimationFrame(id);
+  }, [timeframe]);
   // Filter transactions by timeframe
   const filteredTransactions = useMemo(() => {
     if (timeframe === 'all') return transactions;
@@ -140,8 +163,12 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
   // Highest spending day
   const peakDay = dailyData.reduce((max, d) => (d.daySpent > max.daySpent ? d : max), dailyData[0] || { daySpent: 0, dateStr: 'N/A' });
 
+  const animExpense = useCountUp(totalExpense, 1050);
+  const animAvgDaily = useCountUp(avgDailySpend, 1050);
+  const animSavings = useCountUp(netSavings, 1050);
+
   return (
-    <div className="analytics-page">
+    <div className={`analytics-page video-lime-analytics ${mountedAnim ? 'is-animated' : ''}`}>
       
       {/* 1. Header with Timeframe Filter Pills */}
       <div className="analytics-header-card">
@@ -196,7 +223,7 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
             </div>
           </div>
           <div className="kpi-value text-expense">
-            {currency} {totalExpense.toLocaleString()}
+            {currency} {animExpense.toLocaleString()}
           </div>
           <span className="kpi-sub">
             {expenseTxs.length} {isSi ? 'ගනුදෙනු' : 'transactions recorded'}
@@ -212,7 +239,7 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
             </div>
           </div>
           <div className="kpi-value amber-text">
-            {currency} {avgDailySpend.toLocaleString()}
+            {currency} {animAvgDaily.toLocaleString()}
             <span className="kpi-unit">/day</span>
           </div>
           <span className="kpi-sub">
@@ -245,7 +272,7 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
             </div>
           </div>
           <div className={`kpi-value ${netSavings >= 0 ? 'emerald-text' : 'text-expense'}`}>
-            {currency} {netSavings.toLocaleString()}
+            {currency} {animSavings.toLocaleString()}
           </div>
           <span className="kpi-sub">
             {totalIncome > 0
@@ -447,9 +474,10 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
                       <div
                         className="cat-item-bar-fill"
                         style={{
-                          width: `${cat.pct}%`,
-                          backgroundColor: cat.color,
-                        }}
+                        width: mountedAnim ? `${cat.pct}%` : '0%',
+                        backgroundColor: cat.color,
+                        transition: 'width 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
                       />
                     </div>
                   </div>
@@ -523,7 +551,10 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
                     <div className="bar-vertical-track">
                       <div
                         className={`bar-vertical-fill ${d.isToday ? 'fill-today' : isPeak ? 'fill-peak' : d.daySpent > avgDailySpend ? 'fill-high' : 'fill-regular'}`}
-                        style={{ height: `${heightPct}%` }}
+                        style={{
+                          height: mountedAnim ? `${heightPct}%` : '4%',
+                          transition: 'height 0.85s cubic-bezier(0.22, 1, 0.36, 1)',
+                        }}
                       />
                     </div>
 
