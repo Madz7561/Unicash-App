@@ -656,6 +656,7 @@ export default function App() {
     if (lastDate !== todayStr) {
       const snapshot = {
         user: { id: currentUser.id, username: currentUser.username, name: currentUser.name },
+        balances: { totalBalance, cashBalance, bankBalance },
         settings,
         transactions,
         loans,
