@@ -861,6 +861,36 @@ export async function saveCloudDailyBackupApi(userId, dateStr, snapshot) {
     return false;
   }
 }
+
+// 21. Set or update Username & Password for a logged-in (Google) user
+export async function setUsernamePasswordApi(userId, newUsername, newPassword) {
+  try {
+    const cleanU = String(newUsername || '').trim().toLowerCase().replace(/^@+/, '');
+    const cleanP = String(newPassword || '').trim();
+    if (!cleanU || !cleanP) return { success: false, error: 'Username and password required' };
+
+    const rawUsersRes = await fetch(await authedUrl('/users.json'));
+    if (!rawUsersRes.ok) return { success: false, error: 'Could not reach database' };
+    const rawUsers = await safeJson(rawUsersRes);
+    const list = Array.isArray(rawUsers) ? rawUsers.filter(Boolean) : Object.values(rawUsers || {}).filter(Boolean);
+
+    const taken = list.some(u => u.id !== userId && u.username && String(u.username).trim().toLowerCase().replace(/^@+/, '') === cleanU);
+    if (taken) return { success: false, error: 'Username already taken' };
+
+    const newHash = await sha256Hex(cleanP);
+    const updatedList = list.map(u => u.id === userId ? { ...u, username: cleanU, passwordHash: newHash } : u);
+
+    const putRes = await fetch(await authedUrl('/users.json'), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedList),
+    });
+    if (!putRes.ok) return { success: false, error: 'Failed to update account' };
+    return { success: true, username: cleanU };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
 export async function resetUserPasswordSelfApi(username, newPassword) {
   try {
     const cleanU = String(username || '').trim().toLowerCase().replace(/^@+/, '');

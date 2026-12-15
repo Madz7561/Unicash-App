@@ -27,6 +27,7 @@ import {
   googleLoginApi,
   linkLegacyAccountApi,
   saveCloudDailyBackupApi,
+  setUsernamePasswordApi,
 } from './apiService';
 import {
   Plus,
