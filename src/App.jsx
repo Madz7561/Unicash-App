@@ -24,6 +24,7 @@ import {
   fetchFeedbacksApi,
   deleteFeedbackApi,
   resetUserPasswordSelfApi,
+  googleLoginApi,
 } from './apiService';
 import {
   Plus,
@@ -1668,6 +1669,47 @@ export default function App() {
 
               <button type="submit" disabled={authLoading} className="btn-auth-submit">
                 {authLoading ? '...' : (isSi ? 'ඇතුල් වන්න (Log In)' : 'Log In')}
+              </button>
+
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={async () => {
+                  setAuthError('');
+                  setAuthLoading(true);
+                  const res = await googleLoginApi();
+                  setAuthLoading(false);
+                  if (res.success) {
+                    setCurrentUser(res.user);
+                    localStorage.setItem('unicash_active_user', JSON.stringify(res.user));
+                    setTransactions(res.data.transactions || []);
+                    setSettings(res.data.settings || INITIAL_SETTINGS);
+                    setLoans(res.data.loans || []);
+                    setNotes(res.data.notes || []);
+                    lastUpdatedRef.current = res.data.lastUpdated || Date.now();
+                  } else {
+                    setAuthError(res.error || 'Google Sign-In failed');
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  padding: '0.75rem 1rem',
+                  borderRadius: '0.95rem',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  background: 'rgba(255,255,255,0.08)',
+                  color: '#ffffff',
+                  fontSize: '0.9rem',
+                  fontWeight: 750,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.55rem',
+                  marginTop: '0.25rem',
+                }}
+              >
+                <span>🔵</span>
+                <span>{isSi ? 'Google ගිණුමෙන් ඇතුල් වන්න' : 'Continue with Google'}</span>
               </button>
 
               <button

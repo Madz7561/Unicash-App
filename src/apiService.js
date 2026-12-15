@@ -1,7 +1,19 @@
+import { initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+
 // Firebase Realtime Database & Auth Service for UniCash
 const FIREBASE_BASE_URL = 'https://unicash-app-fb12a-default-rtdb.firebaseio.com';
 const FIREBASE_API_KEY = 'AIzaSyBA8k0x143Uubj47Mra8l4xCy-ula2slNY';
 const AUTH_STORAGE_KEY = 'unicash_fb_auth';
+
+const fbApp = initializeApp({
+  apiKey: FIREBASE_API_KEY,
+  authDomain: 'unicash-app-fb12a.firebaseapp.com',
+  databaseURL: FIREBASE_BASE_URL,
+  projectId: 'unicash-app-fb12a',
+});
+const fbAuth = getAuth(fbApp);
+const googleProvider = new GoogleAuthProvider();
 
 function saveFbAuth(data) {
   try {
@@ -711,7 +723,72 @@ export async function deleteFeedbackApi(feedbackId) {
   }
 }
 
-// 17. Self-service password reset by username (from Login page)
+// 18. Google Sign-In ("Continue with Google")
+export async function googleLoginApi() {
+  try {
+    const result = await signInWithPopup(fbAuth, googleProvider);
+    const fbUser = result.user;
+    const idToken = await fbUser.getIdToken();
+    saveFbAuth({
+      idToken,
+      refreshToken: fbUser.refreshToken || '',
+      expiresIn: 3600,
+    });
+
+    const uid = fbUser.uid;
+    const email = fbUser.email || '';
+    const baseUsername = (email.split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    const displayName = fbUser.displayName || baseUsername;
+
+    const users = (await getFirebaseUsers()) || [];
+    let existing = users.find(u => u && (u.id === uid || (u.email && u.email === email)));
+
+    if (!existing) {
+      const nextIndex = users.length;
+      const newUser = {
+        id: uid,
+        username: baseUsername,
+        email,
+        name: displayName,
+        avatar: '🎓',
+        authProvider: 'google',
+        createdAt: Date.now(),
+      };
+      await fetch(await authedUrl(`/users/${nextIndex}.json`), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newUser),
+      });
+      existing = newUser;
+    }
+
+    const dataRes = await fetch(await authedUrl(`/userData/${existing.id}.json`));
+    let userData = {
+      transactions: [],
+      settings: { currency: 'Rs.', language: 'en', darkMode: true },
+      loans: [],
+      notes: [],
+      friends: [],
+      lastUpdated: Date.now(),
+    };
+    if (dataRes.ok) {
+      const fetched = await safeJson(dataRes);
+      if (fetched) userData = fetched;
+    }
+    if (!userData.loans) userData.loans = [];
+    if (!userData.notes) userData.notes = [];
+    if (!userData.friends) userData.friends = [];
+
+    return {
+      success: true,
+      user: { id: existing.id, username: existing.username, name: existing.name, avatar: existing.avatar || '🎓' },
+      data: userData,
+    };
+  } catch (err) {
+    console.error('Google Sign-In error:', err);
+    return { success: false, error: err?.message || 'Google Sign-In failed' };
+  }
+}
 export async function resetUserPasswordSelfApi(username, newPassword) {
   try {
     const cleanU = String(username || '').trim().toLowerCase().replace(/^@+/, '');
