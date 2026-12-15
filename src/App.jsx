@@ -3978,6 +3978,57 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Set Username & Password for Dual Login */}
+              <div className="admin-broadcast-card" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
+                <div className="modal-title-row" style={{ marginBottom: 0 }}>
+                  <div className="title-with-icon">
+                    <KeyRound size={18} className="text-accent" />
+                    <h4 style={{ margin: 0 }}>{isSi ? '🔑 Username & Password සකසන්න' : '🔑 Set Username & Password'}</h4>
+                  </div>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  {isSi
+                    ? 'Google ගිණුමට අමතරව Username & Password එකෙනුත් log වෙන්න මෙතනින් සකසන්න:'
+                    : 'Set a Username & Password so you can also sign in without Google:'}
+                </p>
+                <div className="admin-broadcast-row">
+                  <input
+                    type="text"
+                    id="set-dual-user"
+                    defaultValue={currentUser?.username || ''}
+                    placeholder={isSi ? 'Username (උදා: madz7561)' : 'Username (e.g. madz7561)'}
+                    className="clean-box-input"
+                    style={{ flex: 1, minWidth: '130px' }}
+                  />
+                  <input
+                    type="password"
+                    id="set-dual-pass"
+                    placeholder={isSi ? 'Password' : 'Password'}
+                    className="clean-box-input"
+                    style={{ flex: 1, minWidth: '130px' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-inapp-update"
+                    onClick={async () => {
+                      const u = document.getElementById('set-dual-user')?.value || '';
+                      const p = document.getElementById('set-dual-pass')?.value || '';
+                      const res = await setUsernamePasswordApi(currentUser?.id, u, p);
+                      if (res.success) {
+                        const updatedUser = { ...currentUser, username: res.username };
+                        setCurrentUser(updatedUser);
+                        localStorage.setItem('unicash_active_user', JSON.stringify(updatedUser));
+                        showToast(isSi ? '✅ Username & Password සුරකින ලදී!' : '✅ Username & Password saved!');
+                      } else {
+                        showToast(`⚠️ ${res.error || 'Failed to save'}`);
+                      }
+                    }}
+                  >
+                    {isSi ? 'සුරකින්න' : 'Save'}
+                  </button>
+                </div>
+              </div>
+
               {/* Customer Feedback & Feature Requests */}
               <form className="admin-broadcast-card" style={{ marginTop: '0.85rem', marginBottom: 0 }} onSubmit={handleSendFeedback}>
                 <div className="modal-title-row" style={{ marginBottom: 0 }}>
