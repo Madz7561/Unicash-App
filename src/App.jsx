@@ -172,6 +172,9 @@ export default function App() {
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [feedbackSending, setFeedbackSending] = useState(false);
   const [adminFeedbacks, setAdminFeedbacks] = useState([]);
+  const [forgotPwOpen, setForgotPwOpen] = useState(false);
+  const [forgotPwUsername, setForgotPwUsername] = useState('');
+  const [forgotPwSent, setForgotPwSent] = useState(false);
 
   // Customer Feature Request & Feedback States
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
@@ -1662,6 +1665,79 @@ export default function App() {
               <button type="submit" disabled={authLoading} className="btn-auth-submit">
                 {authLoading ? '...' : (isSi ? 'ඇතුල් වන්න (Log In)' : 'Log In')}
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotPwOpen(prev => !prev);
+                  setForgotPwSent(false);
+                }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  marginTop: '0.35rem',
+                  alignSelf: 'center',
+                }}
+              >
+                🔑 {isSi ? 'මුරපදය අමතකද? (Forgot Password?)' : 'Forgot Password?'}
+              </button>
+
+              {forgotPwOpen && (
+                <div style={{ marginTop: '0.5rem', padding: '0.85rem', borderRadius: '0.9rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                    {isSi
+                      ? 'ඔබගේ Username එක දමා Admin වෙත Reset Request එකක් යවන්න, නැතිනම් WhatsApp හරහා සම්බන්ධ වන්න:'
+                      : 'Enter your Username to request a password reset from Admin, or message on WhatsApp:'}
+                  </div>
+                  <input
+                    type="text"
+                    placeholder={isSi ? 'ඔබගේ Username (උදා: madz7561)' : 'Your Username (e.g. madz7561)'}
+                    value={forgotPwUsername}
+                    onChange={e => setForgotPwUsername(e.target.value)}
+                    className="clean-input"
+                  />
+                  {forgotPwSent ? (
+                    <div style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 700 }}>
+                      ✅ {isSi ? 'Reset Request එක Admin වෙත යවන ලදී!' : 'Reset request sent to Admin!'}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!forgotPwUsername.trim()) return;
+                        await submitFeedbackApi({
+                          id: 'pw-' + Date.now(),
+                          username: forgotPwUsername.trim(),
+                          name: forgotPwUsername.trim(),
+                          type: 'password_reset',
+                          message: `Password reset requested for @${forgotPwUsername.trim()}`,
+                          createdAt: Date.now(),
+                        });
+                        setForgotPwSent(true);
+                      }}
+                      className="btn-inapp-update"
+                      style={{ width: '100%' }}
+                    >
+                      {isSi ? '📩 Admin වෙත Reset Request යවන්න' : '📩 Request Reset from Admin'}
+                    </button>
+                  )}
+                  <a
+                    href={`https://wa.me/94762547960?text=${encodeURIComponent(`Hi Admin, please reset my UniCash password for username: ${forgotPwUsername || ''}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="dev-pill-btn wa-pill"
+                    style={{ justifyContent: 'center', padding: '0.45rem' }}
+                  >
+                    <MessageSquare size={13} />
+                    <span>{isSi ? 'WhatsApp Admin (0762547960)' : 'WhatsApp Admin (0762547960)'}</span>
+                  </a>
+                </div>
+              )}
             </form>
           )}
 
