@@ -2052,6 +2052,19 @@ export default function App() {
         {/* ================= TAB 1: WALLET & EXPENSES ================= */}
         {activeTab === 'wallet' && (
           <main className="tab-content">
+            {/* Finexy-style Greeting Header */}
+            <div className="finexy-greeting-bar">
+              <h2 className="finexy-greeting-title">
+                {(() => {
+                  const hr = new Date().getHours();
+                  const greet = hr < 12 ? (isSi ? 'සුභ උදෑසනක්' : 'Good morning') : hr < 17 ? (isSi ? 'සුභ දහවලක්' : 'Good afternoon') : (isSi ? 'සුභ සැන්දෑවක්' : 'Good evening');
+                  return `${greet}, ${currentUser.name}`;
+                })()}
+              </h2>
+              <p className="finexy-greeting-sub">
+                {isSi ? 'ඔබගේ මුදල්, වියදම් සහ සීමාවන් පහසුවෙන් පාලනය කරන්න.' : 'Stay on top of your campus wallet, monitor limits, and track expenses.'}
+              </p>
+            </div>
             
             {/* 1. Dual-Wallet Balance System (Cash in Hand & Bank Account) */}
             <section className="hero-balance-section">

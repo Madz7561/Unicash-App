@@ -6390,23 +6390,23 @@ html, body {
    GLOBAL GLASSMORPHISM V35 UPGRADE ACROSS ALL APP TABS
    ========================================================= */
 
-/* Glass Cards & Containers */
-.account-card,
-.transaction-input-section,
-.transactions-simple-card,
-.loans-header-card,
-.iou-stats-grid .iou-stat-card,
-.iou-filter-pills-bar,
-.iou-card,
-.notes-header-card,
-.note-editor-card,
-.note-item-card,
-.charts-card,
-.settings-section-card,
-.spending-limit-card,
-.auth-card,
-.mini-modal-card,
-.modal-card {
+/* Glass Cards & Containers (Dark Theme Only) */
+.dark-theme .account-card,
+.dark-theme .transaction-input-section,
+.dark-theme .transactions-simple-card,
+.dark-theme .loans-header-card,
+.dark-theme .iou-stats-grid .iou-stat-card,
+.dark-theme .iou-filter-pills-bar,
+.dark-theme .iou-card,
+.dark-theme .notes-header-card,
+.dark-theme .note-editor-card,
+.dark-theme .note-item-card,
+.dark-theme .charts-card,
+.dark-theme .settings-section-card,
+.dark-theme .spending-limit-card,
+.dark-theme .auth-card,
+.dark-theme .mini-modal-card,
+.dark-theme .modal-card {
   background: rgba(18, 24, 38, 0.72) !important;
   backdrop-filter: blur(20px) !important;
   -webkit-backdrop-filter: blur(20px) !important;
@@ -6414,6 +6414,94 @@ html, body {
   border-radius: 1.4rem !important;
   box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* =========================================================
+   FINEXY CRISP LIGHT FINTECH DASHBOARD THEME
+   ========================================================= */
+.light-theme {
+  background: #f4f5f7 !important;
+  color: #111827 !important;
+}
+
+.light-theme .simple-nav {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+}
+
+.light-theme .simple-nav::before {
+  display: none;
+}
+
+.light-theme .nav-tabs {
+  background: #f3f4f6 !important;
+  border: 1px solid #e5e7eb !important;
+}
+
+.light-theme .nav-tabs .tab-btn {
+  color: #4b5563 !important;
+}
+
+.light-theme .nav-tabs .tab-btn.active {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-color: #111827 !important;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.18) !important;
+}
+
+.light-theme .total-net-card,
+.light-theme .account-card,
+.light-theme .transaction-input-section,
+.light-theme .transactions-simple-card,
+.light-theme .loans-header-card,
+.light-theme .iou-card,
+.light-theme .notes-header-card,
+.light-theme .note-editor-card,
+.light-theme .note-item-card,
+.light-theme .charts-card,
+.light-theme .settings-simple-card,
+.light-theme .spending-limit-card,
+.light-theme .wallet-history-cta {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 1.35rem !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+  color: #111827 !important;
+}
+
+.light-theme .total-net-val,
+.light-theme .acc-amount-val,
+.light-theme .acc-name,
+.light-theme h3,
+.light-theme h4 {
+  color: #111827 !important;
+}
+
+.light-theme .btn-add-submit {
+  background: linear-gradient(135deg, #f97316, #ea580c) !important;
+  color: #ffffff !important;
+}
+
+.finexy-greeting-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.25rem 0.25rem 0.5rem 0.25rem;
+}
+
+.finexy-greeting-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.finexy-greeting-sub {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
 }
 
 /* Card Hover Lifts */
