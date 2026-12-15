@@ -158,14 +158,35 @@ export default function Charts({ transactions = [], currency = 'Rs.', language =
     return result;
   }, [expenseTxs, barDaysCount, isSi]);
 
-  const maxDaily = Math.max(...dailyData.map(d => d.daySpent), 600);
+ const maxDaily = Math.max(...dailyData.map(d => d.daySpent), 600);
 
   // Highest spending day
   const peakDay = dailyData.reduce((max, d) => (d.daySpent > max.daySpent ? d : max), dailyData[0] || { daySpent: 0, dateStr: 'N/A' });
 
-  const animExpense = useCountUp(totalExpense, 1050);
-  const animAvgDaily = useCountUp(avgDailySpend, 1050);
-  const animSavings = useCountUp(netSavings, 1050);
+  const animExpense = useCountUp(totalExpense, 1100);
+  const animAvgDaily = useCountUp(avgDailySpend, 1100);
+  const animSavings = useCountUp(netSavings, 1100);
+
+  const areaWave = useMemo(() => {
+    const w = 360;
+    const h = 92;
+    const pts = dailyData.map((d, idx) => {
+      const x = dailyData.length > 1 ? (idx / (dailyData.length - 1)) * w : w / 2;
+      const ratio = d.daySpent / maxDaily;
+      const y = h - 10 - ratio * (h - 22);
+      return { x, y };
+    });
+    if (pts.length === 0) return { line: '', area: '', w, h };
+    let line = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      const cx = (p0.x + p1.x) / 2;
+      line += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+    const area = `${line} L ${pts[pts.length - 1].x} ${h} L ${pts[0].x} ${h} Z`;
+    return { line, area, w, h };
+  }, [dailyData, maxDaily]);
 
   return (
     <div className={`analytics-page video-lime-analytics ${mountedAnim ? 'is-animated' : ''}`}>
