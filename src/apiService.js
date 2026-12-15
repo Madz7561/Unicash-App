@@ -838,6 +838,21 @@ export async function linkLegacyAccountApi(username, password, currentUserId = n
     return { success: false, error: err.message };
   }
 }
+
+// 20. Daily Cloud Backup Snapshot (saved in Firebase RTDB /dailyBackups/{userId}/{dateStr}.json)
+export async function saveCloudDailyBackupApi(userId, dateStr, snapshot) {
+  try {
+    const res = await fetch(await authedUrl(`/dailyBackups/${userId}/${dateStr}.json`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(snapshot),
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('Cloud daily backup error:', err);
+    return false;
+  }
+}
 export async function resetUserPasswordSelfApi(username, newPassword) {
   try {
     const cleanU = String(username || '').trim().toLowerCase().replace(/^@+/, '');

@@ -26,6 +26,7 @@ import {
   resetUserPasswordSelfApi,
   googleLoginApi,
   linkLegacyAccountApi,
+  saveCloudDailyBackupApi,
 } from './apiService';
 import {
   Plus,
@@ -642,46 +643,34 @@ export default function App() {
     setShowBankBalance(!blurEnabled);
   }, [settings.privacyBlur, currentUser?.id]);
 
-  // Auto-Backup every 3 days (saves local snapshot + auto-downloads JSON backup)
+  // Daily Auto Cloud Backup (saves snapshot to Firebase Cloud once per day after 12:00 AM, no device file download)
   useEffect(() => {
     if (!currentUser?.id) return;
-    const keyLast = `unicash_last_autobackup_${currentUser.id}`;
-    const keySnap = `unicash_autobackup_snapshot_${currentUser.id}`;
-    const storedTs = Number(localStorage.getItem(keyLast) || 0);
-    if (storedTs) setLastAutoBackupAt(storedTs);
+    const keyLastDate = `unicash_last_cloud_backup_date_${currentUser.id}`;
+    const lastDate = localStorage.getItem(keyLastDate) || '';
+    if (lastDate) setLastAutoBackupAt(lastDate);
 
     if (settings.autoBackup3Days === false) return;
     if (transactions.length === 0 && loans.length === 0 && notes.length === 0) return;
 
-    const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    if (!storedTs || now - storedTs >= THREE_DAYS_MS) {
+    if (lastDate !== todayStr) {
       const snapshot = {
-        user: currentUser,
+        user: { id: currentUser.id, username: currentUser.username, name: currentUser.name },
         settings,
         transactions,
         loans,
         notes,
-        backedUpAt: now,
+        backupDate: todayStr,
+        backedUpAt: Date.now(),
       };
-      try {
-        localStorage.setItem(keySnap, JSON.stringify(snapshot));
-        localStorage.setItem(keyLast, String(now));
-        setLastAutoBackupAt(now);
-
-        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `unicash-autobackup-${currentUser.username}-${getLocalDateString()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast(settings.language === 'si' ? '💾 දින 3 Auto-Backup එක සුරකින ලදී!' : '💾 3-Day Auto-Backup saved!');
-      } catch (e) {
-        console.warn('Auto-backup error:', e);
-      }
+      saveCloudDailyBackupApi(currentUser.id, todayStr, snapshot).then(ok => {
+        if (ok) {
+          localStorage.setItem(keyLastDate, todayStr);
+          setLastAutoBackupAt(todayStr);
+        }
+      });
     }
-  }, [currentUser?.id, transactions.length, settings.autoBackup3Days]);
+  }, [currentUser?.id, todayStr, transactions.length, settings.autoBackup3Days]);
 
   // Save current user data to Firebase Cloud Database
   const saveUserData = async (newTx, newStg, newLoans, newNotes) => {
