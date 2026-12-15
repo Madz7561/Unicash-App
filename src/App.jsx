@@ -1581,341 +1581,259 @@ export default function App() {
     : (networkInfo.tunnelUrl || 'https://korean-planet-valuable-jet.trycloudflare.com');
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(onlineUrl)}`;
 
-  // ================= SCREEN 1: SECURE LOGIN / REGISTRATION =================
+  // ================= SCREEN 1: SECURE LOGIN / REGISTRATION (MINIMALIST RAZOR STYLE) =================
   if (!currentUser) {
     return (
-      <div className="simple-app auth-page-bg">
-        <div className="auth-card">
-          <div className="auth-brand-center">
-            <img src="/app-icon.png" alt="UniCash" className="auth-logo-img" />
-            <h2>UniCash</h2>
-            <span className="auth-dev-pill">Developed by Madz system</span>
-            <p className="auth-subtitle">
-              {isSi
-                ? 'විශ්වවිද්‍යාල ශිෂ්‍ය මුදල් සහ වියදම් කළමනාකරු'
-                : 'Campus Student Expense & Wallet Tracker'}
+      <div className="minimal-auth-page">
+        <div className="minimal-auth-topbar">
+          <div className="minimal-auth-brand">
+            <strong>UniCash</strong>
+            <span>Madz system • 0762547960 →</span>
+          </div>
+          <div className="minimal-auth-top-actions">
+            <button
+              type="button"
+              onClick={() => setSettings(s => ({ ...s, language: s.language === 'si' ? 'en' : 'si' }))}
+              className="minimal-lang-btn"
+            >
+              {isSi ? 'EN' : 'සිං'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode(authMode === 'login' ? 'register' : 'login');
+                setAuthError('');
+              }}
+              className="minimal-top-cta"
+            >
+              {authMode === 'login' ? 'Sign up' : 'Sign in'}
+            </button>
+          </div>
+        </div>
+
+        <div className="minimal-auth-center">
+          <div className="minimal-auth-card">
+            <h2 className="minimal-auth-title">
+              {authMode === 'login' ? 'UniCash Login' : 'Create Account'}
+            </h2>
+            <p className="minimal-auth-sub">
+              {authMode === 'login'
+                ? (isSi ? 'ඔබගේ ගිණුමට ඇතුල් වීමට විස්තර ඇතුළත් කරන්න' : 'Hey, Enter your details to get sign in to your account')
+                : (isSi ? 'අලුත් UniCash ගිණුමක් සාදාගන්න' : 'Create your private UniCash campus wallet account')}
             </p>
-          </div>
 
-          {/* Mode Switcher Tabs */}
-          <div className="auth-tabs-toggle">
-            <button
-              type="button"
-              className={`auth-tab-btn ${authMode === 'login' ? 'active' : ''}`}
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-              }}
-            >
-              <KeyRound size={15} />
-              <span>{isSi ? 'ඇතුල් වන්න (Sign In)' : 'Sign In'}</span>
-            </button>
-            <button
-              type="button"
-              className={`auth-tab-btn ${authMode === 'register' ? 'active' : ''}`}
-              onClick={() => {
-                setAuthMode('register');
-                setAuthError('');
-              }}
-            >
-              <Plus size={15} />
-              <span>{isSi ? 'අලුත් ගිණුමක් (Register)' : 'Register'}</span>
-            </button>
-          </div>
+            {authError && <div className="form-error-banner">{authError}</div>}
 
-          {authError && <div className="form-error-banner">{authError}</div>}
+            {authMode === 'login' && (
+              <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div className="minimal-input-wrap">
+                  <input
+                    type="text"
+                    required
+                    placeholder={isSi ? 'Username ඇතුළත් කරන්න' : 'Enter Username'}
+                    value={authUsername}
+                    onChange={e => setAuthUsername(e.target.value)}
+                    className="minimal-input"
+                  />
+                </div>
 
-          {/* Login Form */}
-          {authMode === 'login' && (
-            <form onSubmit={handleLoginSubmit} className="auth-form-body">
-              <div className="form-field">
-                <label>
-                  <User size={14} className="inline-icon" />
-                  {isSi ? 'පරිශීලක නාමය (Username)' : 'Username'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  placeholder="e.g. kasun, madhushan..."
-                  value={authUsername}
-                  onChange={e => setAuthUsername(e.target.value)}
-                  className="clean-input clean-box-input"
-                />
-              </div>
-
-              <div className="form-field">
-                <label>
-                  <Lock size={14} className="inline-icon" />
-                  {isSi ? 'මුරපදය (Password)' : 'Password'}
-                </label>
-                <div className="password-input-wrap">
+                <div className="minimal-input-wrap">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="••••••••"
+                    placeholder={isSi ? 'Passcode / Password' : 'Passcode'}
                     value={authPassword}
                     onChange={e => setAuthPassword(e.target.value)}
-                    className="clean-input"
+                    className="minimal-input"
+                    style={{ paddingRight: '3.2rem' }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="btn-toggle-eye"
+                    className="minimal-hide-btn"
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? 'Hide' : 'Show'}
                   </button>
                 </div>
-              </div>
 
-              <button type="submit" disabled={authLoading} className="btn-auth-submit">
-                {authLoading ? '...' : (isSi ? 'ඇතුල් වන්න (Log In)' : 'Log In')}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotPwOpen(prev => !prev);
+                    setForgotPwSent(false);
+                    setForgotPwError('');
+                  }}
+                  className="minimal-trouble-link"
+                >
+                  Having trouble in sign in?
+                </button>
 
-              <button
-                type="button"
-                disabled={authLoading}
-                onClick={async () => {
-                  setAuthError('');
-                  setAuthLoading(true);
-                  const res = await googleLoginApi();
-                  setAuthLoading(false);
-                  if (res.success) {
-                    setCurrentUser(res.user);
-                    localStorage.setItem('unicash_active_user', JSON.stringify(res.user));
-                    setTransactions(res.data.transactions || []);
-                    setSettings(res.data.settings || INITIAL_SETTINGS);
-                    setLoans(res.data.loans || []);
-                    setNotes(res.data.notes || []);
-                    lastUpdatedRef.current = res.data.lastUpdated || Date.now();
-                  } else {
-                    setAuthError(res.error || 'Google Sign-In failed');
-                  }
-                }}
-                style={{
-                  width: '100%',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.95rem',
-                  border: '1px solid rgba(255,255,255,0.18)',
-                  background: 'rgba(255,255,255,0.08)',
-                  color: '#ffffff',
-                  fontSize: '0.9rem',
-                  fontWeight: 750,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.55rem',
-                  marginTop: '0.25rem',
-                }}
-              >
-                <span>🔵</span>
-                <span>{isSi ? 'Google ගිණුමෙන් ඇතුල් වන්න' : 'Continue with Google'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setForgotPwOpen(prev => !prev);
-                  setForgotPwSent(false);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  marginTop: '0.35rem',
-                  alignSelf: 'center',
-                }}
-              >
-                🔑 {isSi ? 'මුරපදය අමතකද? (Forgot Password?)' : 'Forgot Password?'}
-              </button>
-
-              {forgotPwOpen && (
-                <div style={{ marginTop: '0.5rem', padding: '0.85rem', borderRadius: '0.9rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                    {isSi
-                      ? 'ඔබගේ Username එක සහ අලුත් Password එක දමා මුරපදය වෙනස් කරගන්න:'
-                      : 'Enter your Username and a New Password to reset it directly:'}
-                  </div>
-                  <input
-                    type="text"
-                    placeholder={isSi ? 'ඔබගේ Username (උදා: madz7561)' : 'Your Username (e.g. madz7561)'}
-                    value={forgotPwUsername}
-                    onChange={e => setForgotPwUsername(e.target.value)}
-                    className="clean-input"
-                  />
-                  <input
-                    type="password"
-                    placeholder={isSi ? 'අලුත් මුරපදය (New Password)' : 'New Password'}
-                    value={forgotPwNewPass}
-                    onChange={e => setForgotPwNewPass(e.target.value)}
-                    className="clean-input"
-                  />
-                  {forgotPwError && (
-                    <div style={{ fontSize: '0.78rem', color: '#f87171', fontWeight: 700 }}>
-                      ⚠️ {forgotPwError}
-                    </div>
-                  )}
-                  {forgotPwSent ? (
-                    <div style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 700 }}>
-                      ✅ {isSi ? 'මුරපදය සාර්ථකව වෙනස් කරන ලදී! දැන් Login වෙන්න.' : 'Password updated! You can log in now.'}
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={forgotPwLoading}
-                      onClick={async () => {
-                        setForgotPwError('');
-                        if (!forgotPwUsername.trim() || !forgotPwNewPass.trim()) {
-                          setForgotPwError(isSi ? 'Username සහ අලුත් Password එක දමන්න.' : 'Enter both Username and New Password.');
-                          return;
-                        }
-                        setForgotPwLoading(true);
-                        const res = await resetUserPasswordSelfApi(forgotPwUsername.trim(), forgotPwNewPass.trim());
-                        setForgotPwLoading(false);
-                        if (res.success) {
-                          setForgotPwSent(true);
-                          setForgotPwNewPass('');
-                        } else {
-                          setForgotPwError(res.error || 'Could not reset password');
-                        }
-                      }}
-                      className="btn-inapp-update"
-                      style={{ width: '100%' }}
+                {forgotPwOpen && (
+                  <div style={{ padding: '0.8rem', borderRadius: '0.75rem', background: '#f9fafb', border: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    <input
+                      type="text"
+                      placeholder={isSi ? 'ඔබගේ Username' : 'Your Username'}
+                      value={forgotPwUsername}
+                      onChange={e => setForgotPwUsername(e.target.value)}
+                      className="minimal-input"
+                    />
+                    <input
+                      type="password"
+                      placeholder={isSi ? 'අලුත් Password' : 'New Password'}
+                      value={forgotPwNewPass}
+                      onChange={e => setForgotPwNewPass(e.target.value)}
+                      className="minimal-input"
+                    />
+                    {forgotPwError && <div style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 700 }}>{forgotPwError}</div>}
+                    {forgotPwSent ? (
+                      <div style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 700 }}>✅ Password updated!</div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={forgotPwLoading}
+                        onClick={async () => {
+                          setForgotPwError('');
+                          if (!forgotPwUsername.trim() || !forgotPwNewPass.trim()) {
+                            setForgotPwError('Enter Username & New Password');
+                            return;
+                          }
+                          setForgotPwLoading(true);
+                          const res = await resetUserPasswordSelfApi(forgotPwUsername.trim(), forgotPwNewPass.trim());
+                          setForgotPwLoading(false);
+                          if (res.success) {
+                            setForgotPwSent(true);
+                            setForgotPwNewPass('');
+                          } else {
+                            setForgotPwError(res.error || 'Could not reset password');
+                          }
+                        }}
+                        className="minimal-submit-btn"
+                      >
+                        {forgotPwLoading ? '...' : 'Reset Password'}
+                      </button>
+                    )}
+                    <a
+                      href={`https://wa.me/94762547960?text=${encodeURIComponent(`Hi Admin, please reset my UniCash password for: ${forgotPwUsername || ''}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 700, textAlign: 'center', textDecoration: 'none' }}
                     >
-                      {forgotPwLoading ? '...' : (isSi ? '🔑 මුරපදය වෙනස් කරන්න (Reset Password)' : '🔑 Reset My Password')}
-                    </button>
-                  )}
-                  <a
-                    href={`https://wa.me/94762547960?text=${encodeURIComponent(`Hi Admin, please reset my UniCash password for username: ${forgotPwUsername || ''}`)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="dev-pill-btn wa-pill"
-                    style={{ justifyContent: 'center', padding: '0.45rem' }}
-                  >
-                    <MessageSquare size={13} />
-                    <span>{isSi ? 'WhatsApp Admin (0762547960)' : 'WhatsApp Admin (0762547960)'}</span>
-                  </a>
-                </div>
-              )}
-            </form>
-          )}
+                      WhatsApp Admin (0762547960)
+                    </a>
+                  </div>
+                )}
 
-          {/* Register Form */}
-          {authMode === 'register' && (
-            <form onSubmit={handleRegisterSubmit} className="auth-form-body">
-              <div className="form-field">
-                <label>{isSi ? 'ඔබගේ නම (Your Name) *' : 'Your Name *'}</label>
+                <button type="submit" disabled={authLoading} className="minimal-submit-btn">
+                  {authLoading ? '...' : 'Sign in'}
+                </button>
+              </form>
+            )}
+
+            {authMode === 'register' && (
+              <form onSubmit={handleRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Kasun, Supun, Madhushan..."
+                  placeholder={isSi ? 'ඔබගේ නම (Your Name) *' : 'Your Name *'}
                   value={regName}
                   onChange={e => setRegName(e.target.value)}
-                  className="clean-input clean-box-input"
+                  className="minimal-input"
                 />
-              </div>
-
-              <div className="form-field">
-                <label>{isSi ? 'Username (Login වීමට අලුත් Username එකක්) *' : 'Username *'}</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. kasun123"
+                  placeholder={isSi ? 'Username *' : 'Username *'}
                   value={authUsername}
                   onChange={e => setAuthUsername(e.target.value)}
-                  className="clean-input clean-box-input"
+                  className="minimal-input"
                 />
-              </div>
-
-              <div className="form-field">
-                <label>{isSi ? 'Avatar Emoji තෝරන්න' : 'Choose Avatar Emoji'}</label>
-                <div className="avatar-picker-row">
-                  {AVATARS.map(av => (
-                    <button
-                      key={av}
-                      type="button"
-                      onClick={() => setRegAvatar(av)}
-                      className={`avatar-chip-btn ${regAvatar === av ? 'selected' : ''}`}
-                    >
-                      {av}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-field">
-                <label>{isSi ? 'දැනට අතේ ඇති මුදල (Starting Cash)' : 'Starting Cash in Hand'}</label>
                 <input
                   type="number"
                   step="any"
-                  placeholder="e.g. 5000"
+                  placeholder={isSi ? 'Starting Cash (optional)' : 'Starting Cash (optional)'}
                   value={regBalance}
                   onChange={e => setRegBalance(e.target.value)}
-                  className="clean-input clean-box-input"
+                  className="minimal-input"
                 />
-              </div>
-
-              <div className="form-field">
-                <label>{isSi ? 'මුරපදය (Password) *' : 'Password *'}</label>
                 <input
                   type="password"
                   required
-                  placeholder="Minimum 4 characters"
+                  placeholder={isSi ? 'Password (min 4 chars) *' : 'Password (min 4 chars) *'}
                   value={authPassword}
                   onChange={e => setAuthPassword(e.target.value)}
-                  className="clean-input clean-box-input"
+                  className="minimal-input"
                 />
-              </div>
-
-              <div className="form-field">
-                <label>{isSi ? 'මුරපදය නැවත තහවුරු කරන්න *' : 'Confirm Password *'}</label>
                 <input
                   type="password"
                   required
-                  placeholder="Re-enter password"
+                  placeholder={isSi ? 'Confirm Password *' : 'Confirm Password *'}
                   value={regConfirmPassword}
                   onChange={e => setRegConfirmPassword(e.target.value)}
-                  className="clean-input clean-box-input"
+                  className="minimal-input"
                 />
-              </div>
+                <button type="submit" disabled={authLoading} className="minimal-submit-btn">
+                  {authLoading ? '...' : 'Create Account'}
+                </button>
+              </form>
+            )}
 
-              <button type="submit" disabled={authLoading} className="btn-auth-submit">
-                {authLoading ? '...' : (isSi ? 'ගිණුම සාදන්න (Create Account)' : 'Create Account')}
-              </button>
-            </form>
-          )}
-
-          {/* Privacy Guarantee Note */}
-          <div className="auth-privacy-badge">
-            <ShieldCheck size={18} className="shield-icon" />
-            <span>
-              {isSi
-                ? 'ඔබගේ දත්ත 100% ආරක්ෂිතයි. කිසිවෙකුට ඔබගේ Username & Password නොමැතිව ඔබගේ මුදල් හෝ වියදම් බැලිය නොහැක.'
-                : '100% Private & Secure. No one can view your wallet or expenses without your Username & Password.'}
-            </span>
-          </div>
-
-          {/* Developer / Owner Credits */}
-          <div className="auth-dev-credits">
-            <div className="dev-credit-text">
-              {isSi ? 'නිර්මාණය සහ හිමිකාරිත්වය: ' : 'Developed & Owned by '} <strong>Madz system</strong>
+            <div className="minimal-divider">
+              <span>Or Sign in with</span>
             </div>
-            <div className="dev-contact-pills">
-              <a href="tel:0762547960" className="dev-pill-btn" title="Call">
-                <PhoneCall size={12} />
-                <span>0762547960</span>
-              </a>
-              <a href="https://wa.me/94762547960" target="_blank" rel="noreferrer" className="dev-pill-btn wa-pill" title="WhatsApp">
-                <MessageSquare size={12} />
-                <span>WhatsApp</span>
-              </a>
+
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={async () => {
+                setAuthError('');
+                setAuthLoading(true);
+                const res = await googleLoginApi();
+                setAuthLoading(false);
+                if (res.success) {
+                  setCurrentUser(res.user);
+                  localStorage.setItem('unicash_active_user', JSON.stringify(res.user));
+                  setTransactions(res.data.transactions || []);
+                  setSettings(res.data.settings || INITIAL_SETTINGS);
+                  setLoans(res.data.loans || []);
+                  setNotes(res.data.notes || []);
+                  lastUpdatedRef.current = res.data.lastUpdated || Date.now();
+                } else {
+                  setAuthError(res.error || 'Google Sign-In failed');
+                }
+              }}
+              className="minimal-google-btn"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              <span>Google</span>
+            </button>
+
+            <div className="minimal-switch-text">
+              {authMode === 'login' ? (
+                <>
+                  {isSi ? 'ගිණුමක් නැද්ද? ' : "Don't have an account? "}
+                  <button type="button" onClick={() => { setAuthMode('register'); setAuthError(''); }}>
+                    {isSi ? 'Register Now' : 'Request Now'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {isSi ? 'දැනටමත් ගිණුමක් තිබේද? ' : 'Already have an account? '}
+                  <button type="button" onClick={() => { setAuthMode('login'); setAuthError(''); }}>
+                    Sign in
+                  </button>
+                </>
+              )}
             </div>
           </div>
+        </div>
+
+        <div className="minimal-auth-footer">
+          Copyright @Madz system 2026 &nbsp;|&nbsp; 100% Private & Secure
         </div>
       </div>
     );
