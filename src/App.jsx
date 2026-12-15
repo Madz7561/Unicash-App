@@ -3916,19 +3916,47 @@ export default function App() {
                   <button
                     type="button"
                     className="btn-inapp-update"
-                    onClick={async () => {
+                   onClick={async () => {
                       const u = document.getElementById('legacy-sync-user')?.value || '';
                       const p = document.getElementById('legacy-sync-pass')?.value || '';
                       const res = await linkLegacyAccountApi(u, p);
                       if (res.success && res.data) {
-                        const mergedTx = [...(res.data.transactions || []), ...transactions];
-                        const mergedLoans = [...(res.data.loans || []), ...loans];
-                        const mergedNotes = [...(res.data.notes || []), ...notes];
+                        const dedupeByIdOrKey = (existingList, importedList, makeKey) => {
+                          const seenIds = new Set(existingList.map(item => item?.id).filter(Boolean));
+                          const seenKeys = new Set(existingList.map(makeKey));
+                          const uniqueImported = (importedList || []).filter(item => {
+                            if (!item) return false;
+                            if (item.id && seenIds.has(item.id)) return false;
+                            const key = makeKey(item);
+                            if (seenKeys.has(key)) return false;
+                            if (item.id) seenIds.add(item.id);
+                            seenKeys.add(key);
+                            return true;
+                          });
+                          return [...uniqueImported, ...existingList];
+                        };
+
+                        const mergedTx = dedupeByIdOrKey(
+                          transactions,
+                          res.data.transactions,
+                          t => `${t.date || ''}|${t.type || ''}|${t.account || 'cash'}|${Number(t.amount || 0)}|${(t.note || '').trim().toLowerCase()}`
+                        );
+                        const mergedLoans = dedupeByIdOrKey(
+                          loans,
+                          res.data.loans,
+                          l => `${l.date || ''}|${l.type || 'lent'}|${(l.friendName || '').trim().toLowerCase()}|${Number(l.amount || 0)}|${(l.note || '').trim().toLowerCase()}`
+                        );
+                        const mergedNotes = dedupeByIdOrKey(
+                          notes,
+                          res.data.notes,
+                          n => `${(n.title || '').trim().toLowerCase()}|${(n.content || '').trim().toLowerCase()}|${n.dueDate || ''}`
+                        );
+
                         setTransactions(mergedTx);
                         setLoans(mergedLoans);
                         setNotes(mergedNotes);
                         saveUserData(mergedTx, settings, mergedLoans, mergedNotes);
-                        showToast(isSi ? '✅ පරණ දත්ත සාර්ථකව Sync විය!' : '✅ Old account data synced!');
+                        showToast(isSi ? '✅ පරණ දත්ත Duplicate නොවන ලෙස Sync විය!' : '✅ Old account data synced without duplicates!');
                       } else {
                         showToast(`⚠️ ${res.error || 'Sync failed'}`);
                       }
@@ -4454,6 +4482,79 @@ export default function App() {
                             >
                               <KeyRound size={13} />
                               <span>{isSi ? 'Password' : 'Password'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="glass-action-btn btn-glass-activate"
+                              onClick={async () => {
+                                if (!confirm(isSi ? `@${user.username} ගේ duplicate data පමණක් ඉවත් කරන්නද?` : `Remove duplicate records only for @${user.username}?`)) return;
+                                const userData = await fetchUserDataApi(user.id);
+                                if (!userData) {
+                                  showToast(isSi ? '❌ User දත්ත ලබාගත නොහැකි විය' : '❌ Could not load user data');
+                                  return;
+                                }
+
+                                const dedupeList = (list, makeKey) => {
+                                  const seenIds = new Set();
+                                  const seenKeys = new Set();
+                                  return (list || []).filter(item => {
+                                    if (!item) return false;
+                                    if (item.id && seenIds.has(item.id)) return false;
+                                    const key = makeKey(item);
+                                    if (seenKeys.has(key)) return false;
+                                    if (item.id) seenIds.add(item.id);
+                                    seenKeys.add(key);
+                                    return true;
+                                  });
+                                };
+
+                                const origTx = userData.transactions || [];
+                                const origLoans = userData.loans || [];
+                                const origNotes = userData.notes || [];
+
+                                const cleanTx = dedupeList(
+                                  origTx,
+                                  t => `${t.date || ''}|${t.type || ''}|${t.account || 'cash'}|${Number(t.amount || 0)}|${(t.note || '').trim().toLowerCase()}`
+                                );
+                                const cleanLoans = dedupeList(
+                                  origLoans,
+                                  l => `${l.date || ''}|${l.type || 'lent'}|${(l.friendName || '').trim().toLowerCase()}|${Number(l.amount || 0)}|${(l.note || '').trim().toLowerCase()}`
+                                );
+                                const cleanNotes = dedupeList(
+                                  origNotes,
+                                  n => `${(n.title || '').trim().toLowerCase()}|${(n.content || '').trim().toLowerCase()}|${n.dueDate || ''}`
+                                );
+
+                                const removedTotal =
+                                  (origTx.length - cleanTx.length) +
+                                  (origLoans.length - cleanLoans.length) +
+                                  (origNotes.length - cleanNotes.length);
+
+                                const ok = await saveUserDataApi({
+                                  id: user.id,
+                                  transactions: cleanTx,
+                                  settings: userData.settings || INITIAL_SETTINGS,
+                                  loans: cleanLoans,
+                                  notes: cleanNotes,
+                                  lastUpdated: Date.now(),
+                                });
+
+                                if (ok) {
+                                  showToast(
+                                    isSi
+                                      ? `✅ @${user.username} ගේ duplicate records ${removedTotal} ක් ඉවත් කරන ලදී!`
+                                      : `✅ Removed ${removedTotal} duplicate record(s) for @${user.username}!`
+                                  );
+                                  loadAdminUsers();
+                                } else {
+                                  showToast(isSi ? '❌ Save කිරීමට නොහැකි විය' : '❌ Failed to save cleaned data');
+                                }
+                              }}
+                              title="Clean duplicate records for this user only"
+                            >
+                              <RefreshCw size={13} />
+                              <span>{isSi ? 'Clean Dupes' : 'Clean Dupes'}</span>
                             </button>
 
                             {!isOwnerAdmin && (
