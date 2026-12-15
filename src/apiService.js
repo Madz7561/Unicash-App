@@ -192,7 +192,8 @@ export async function loginApi(username, password) {
   try {
     const users = await getFirebaseUsers();
     if (users && users.length > 0) {
-      const user = users.find(u => u && u.username && u.username.toLowerCase() === cleanUsername);
+      const targetU = cleanUsername.replace(/^@+/, '');
+      const user = users.find(u => u && u.username && String(u.username).trim().toLowerCase().replace(/^@+/, '') === targetU);
       if (!user) {
         return { success: false, error: 'Invalid username or password' };
       }
