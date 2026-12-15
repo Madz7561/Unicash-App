@@ -25,6 +25,7 @@ import {
   deleteFeedbackApi,
   resetUserPasswordSelfApi,
   googleLoginApi,
+  linkLegacyAccountApi,
 } from './apiService';
 import {
   Plus,
@@ -3950,6 +3951,60 @@ export default function App() {
                     <MessageSquare size={14} />
                     <span>WhatsApp Support</span>
                   </a>
+                </div>
+              </div>
+
+              {/* Link / Sync Old Account Data (for users who switched to Google Sign-In) */}
+              <div className="admin-broadcast-card" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
+                <div className="modal-title-row" style={{ marginBottom: 0 }}>
+                  <div className="title-with-icon">
+                    <RefreshCw size={18} className="text-accent" />
+                    <h4 style={{ margin: 0 }}>{isSi ? '🔗 පරණ ගිණුමේ දත්ත Sync කරන්න' : '🔗 Sync Old Account Data'}</h4>
+                  </div>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  {isSi
+                    ? 'ඔබ Google වලින් log වුණා නම්, පරණ Username & Password දීලා කලින් තිබුණු දත්ත මෙතනට ගන්න:'
+                    : 'Switched to Google Sign-In? Enter your old Username & Password once to import your existing data:'}
+                </p>
+                <div className="admin-broadcast-row">
+                  <input
+                    type="text"
+                    id="legacy-sync-user"
+                    placeholder={isSi ? 'පරණ Username' : 'Old Username'}
+                    className="clean-box-input"
+                    style={{ flex: 1, minWidth: '130px' }}
+                  />
+                  <input
+                    type="password"
+                    id="legacy-sync-pass"
+                    placeholder={isSi ? 'පරණ Password' : 'Old Password'}
+                    className="clean-box-input"
+                    style={{ flex: 1, minWidth: '130px' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-inapp-update"
+                    onClick={async () => {
+                      const u = document.getElementById('legacy-sync-user')?.value || '';
+                      const p = document.getElementById('legacy-sync-pass')?.value || '';
+                      const res = await linkLegacyAccountApi(u, p);
+                      if (res.success && res.data) {
+                        const mergedTx = [...(res.data.transactions || []), ...transactions];
+                        const mergedLoans = [...(res.data.loans || []), ...loans];
+                        const mergedNotes = [...(res.data.notes || []), ...notes];
+                        setTransactions(mergedTx);
+                        setLoans(mergedLoans);
+                        setNotes(mergedNotes);
+                        saveUserData(mergedTx, settings, mergedLoans, mergedNotes);
+                        showToast(isSi ? '✅ පරණ දත්ත සාර්ථකව Sync විය!' : '✅ Old account data synced!');
+                      } else {
+                        showToast(`⚠️ ${res.error || 'Sync failed'}`);
+                      }
+                    }}
+                  >
+                    {isSi ? 'Sync කරන්න' : 'Sync Data'}
+                  </button>
                 </div>
               </div>
 

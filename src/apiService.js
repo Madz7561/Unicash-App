@@ -789,6 +789,30 @@ export async function googleLoginApi() {
     return { success: false, error: err?.message || 'Google Sign-In failed' };
   }
 }
+
+// 19. Link/Sync existing legacy username+password data into current Google account
+export async function linkLegacyAccountApi(username, password) {
+  try {
+    const cleanU = String(username || '').trim().toLowerCase().replace(/^@+/, '');
+    const cleanP = String(password || '').trim();
+    if (!cleanU || !cleanP) return { success: false, error: 'Username and password required' };
+
+    const users = await getFirebaseUsers();
+    if (!users) return { success: false, error: 'Could not reach database' };
+    const found = users.find(u => u && u.username && String(u.username).trim().toLowerCase().replace(/^@+/, '') === cleanU);
+    if (!found) return { success: false, error: 'Username not found' };
+
+    const hash = await sha256Hex(cleanP);
+    if (found.passwordHash !== hash) return { success: false, error: 'Incorrect password for that username' };
+
+    const dataRes = await fetch(await authedUrl(`/userData/${found.id}.json`));
+    if (!dataRes.ok) return { success: false, error: 'Could not fetch old account data' };
+    const oldData = await safeJson(dataRes);
+    return { success: true, data: oldData || {} };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
 export async function resetUserPasswordSelfApi(username, newPassword) {
   try {
     const cleanU = String(username || '').trim().toLowerCase().replace(/^@+/, '');
