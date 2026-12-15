@@ -205,6 +205,13 @@ export async function loginApi(username, password) {
       if (!fbToken) {
         fbToken = await firebaseSignUp(cleanUsername, cleanPassword);
       }
+      // Fallback: if username@unicash.app already existed with another password, use user.id@unicash.app
+      if (!fbToken && user.id) {
+        fbToken = await firebaseSignIn(user.id, cleanPassword);
+        if (!fbToken) {
+          fbToken = await firebaseSignUp(user.id, cleanPassword);
+        }
+      }
 
       // Fetch user data from Firebase
       const dataUrl = await authedUrl(`/userData/${user.id}.json`);
