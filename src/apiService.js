@@ -808,6 +808,30 @@ export async function linkLegacyAccountApi(username, password) {
     const dataRes = await fetch(await authedUrl(`/userData/${found.id}.json`));
     if (!dataRes.ok) return { success: false, error: 'Could not fetch old account data' };
     const oldData = await safeJson(dataRes);
+
+    // Remove the duplicate legacy user entry so Admin Dashboard only shows 1 merged account
+    try {
+      const rawUsersRes = await fetch(await authedUrl('/users.json'));
+      if (rawUsersRes.ok) {
+        const rawUsers = await safeJson(rawUsersRes);
+        const filteredUsers = Array.isArray(rawUsers)
+          ? rawUsers.filter(u => u && u.id !== found.id)
+          : Object.values(rawUsers || {}).filter(u => u && u.id !== found.id);
+        await Promise.all([
+          fetch(await authedUrl('/users.json'), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(filteredUsers),
+          }),
+          fetch(await authedUrl(`/userData/${found.id}.json`), {
+            method: 'DELETE',
+          }),
+        ]);
+      }
+    } catch (mergeErr) {
+      console.warn('Legacy duplicate cleanup warning:', mergeErr);
+    }
+
     return { success: true, data: oldData || {} };
   } catch (err) {
     return { success: false, error: err.message };
