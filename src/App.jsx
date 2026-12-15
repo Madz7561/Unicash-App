@@ -3919,7 +3919,7 @@ export default function App() {
                    onClick={async () => {
                       const u = document.getElementById('legacy-sync-user')?.value || '';
                       const p = document.getElementById('legacy-sync-pass')?.value || '';
-                      const res = await linkLegacyAccountApi(u, p);
+                      const res = await linkLegacyAccountApi(u, p, currentUser?.id);
                       if (res.success && res.data) {
                         const dedupeByIdOrKey = (existingList, importedList, makeKey) => {
                           const seenIds = new Set(existingList.map(item => item?.id).filter(Boolean));

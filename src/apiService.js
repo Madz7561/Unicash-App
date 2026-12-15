@@ -791,7 +791,7 @@ export async function googleLoginApi() {
 }
 
 // 19. Link/Sync existing legacy username+password data into current Google account
-export async function linkLegacyAccountApi(username, password) {
+export async function linkLegacyAccountApi(username, password, currentUserId = null) {
   try {
     const cleanU = String(username || '').trim().toLowerCase().replace(/^@+/, '');
     const cleanP = String(password || '').trim();
@@ -809,23 +809,24 @@ export async function linkLegacyAccountApi(username, password) {
     if (!dataRes.ok) return { success: false, error: 'Could not fetch old account data' };
     const oldData = await safeJson(dataRes);
 
-    // Remove the duplicate legacy user entry so Admin Dashboard only shows 1 merged account
+    // Merge into 1 account: copy old username + passwordHash onto Google user so both login methods work
     try {
       const rawUsersRes = await fetch(await authedUrl('/users.json'));
       if (rawUsersRes.ok) {
         const rawUsers = await safeJson(rawUsersRes);
-        const filteredUsers = Array.isArray(rawUsers)
-          ? rawUsers.filter(u => u && u.id !== found.id)
-          : Object.values(rawUsers || {}).filter(u => u && u.id !== found.id);
+        const list = Array.isArray(rawUsers) ? rawUsers.filter(Boolean) : Object.values(rawUsers || {}).filter(Boolean);
+        const updatedList = list
+          .filter(u => u.id !== found.id || u.id === currentUserId)
+          .map(u => (currentUserId && u.id === currentUserId)
+            ? { ...u, username: found.username, passwordHash: found.passwordHash }
+            : u);
         await Promise.all([
           fetch(await authedUrl('/users.json'), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(filteredUsers),
+            body: JSON.stringify(updatedList),
           }),
-          fetch(await authedUrl(`/userData/${found.id}.json`), {
-            method: 'DELETE',
-          }),
+          ...(found.id !== currentUserId ? [fetch(await authedUrl(`/userData/${found.id}.json`), { method: 'DELETE' })] : []),
         ]);
       }
     } catch (mergeErr) {
