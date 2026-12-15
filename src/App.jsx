@@ -962,19 +962,39 @@ export default function App() {
       ? (isSi ? (isBank ? 'ගෙදරින් Bank එකට දැම්මා' : 'ගෙදරින් ලැබුණු මුදල්') : (isBank ? 'Bank Deposit from Home' : 'Received from Home'))
       : (isSi ? cat.nameSi : cat.nameEn);
 
+    const loanId = (category === 'lent' || category === 'borrowed') ? ('loan-' + Date.now()) : undefined;
+
     const newTx = {
       id: 'tx-' + Date.now(),
       type: entryType,
       amount: amt,
       account: entryAccount,
-      category: entryType === 'income' ? 'other' : category,
+      category: (category === 'lent' || category === 'borrowed') ? category : (entryType === 'income' ? 'other' : category),
       date: entryDate || todayStr,
       note: note.trim() || defaultNote,
+      ...(loanId ? { loanId } : {}),
     };
+
+    let updatedLoans = loans;
+    if (category === 'lent' || category === 'borrowed') {
+      const newLoan = {
+        id: loanId,
+        type: category,
+        friendName: note.trim() || (isSi ? 'මිතුරෙක්' : 'Friend'),
+        amount: amt,
+        account: entryAccount,
+        date: entryDate || todayStr,
+        note: note.trim() || defaultNote,
+        status: 'pending',
+        createdAt: Date.now(),
+      };
+      updatedLoans = [newLoan, ...loans];
+      setLoans(updatedLoans);
+    }
 
     const updated = [newTx, ...transactions];
     setTransactions(updated);
-    saveUserData(updated, settings, loans, notes);
+    saveUserData(updated, settings, updatedLoans, notes);
     setAmount('');
     setNote('');
     setEntryDate(todayStr);
