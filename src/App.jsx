@@ -177,6 +177,8 @@ export default function App() {
   const [forgotPwUsername, setForgotPwUsername] = useState('');
   const [forgotPwNewPass, setForgotPwNewPass] = useState('');
   const [forgotPwSent, setForgotPwSent] = useState(false);
+  const [forgotPwLoading, setForgotPwLoading] = useState(false);
+  const [forgotPwError, setForgotPwError] = useState('');
 
   // Customer Feature Request & Feedback States
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
@@ -1710,6 +1712,11 @@ export default function App() {
                     onChange={e => setForgotPwNewPass(e.target.value)}
                     className="clean-input"
                   />
+                  {forgotPwError && (
+                    <div style={{ fontSize: '0.78rem', color: '#f87171', fontWeight: 700 }}>
+                      ⚠️ {forgotPwError}
+                    </div>
+                  )}
                   {forgotPwSent ? (
                     <div style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 700 }}>
                       ✅ {isSi ? 'මුරපදය සාර්ථකව වෙනස් කරන ලදී! දැන් Login වෙන්න.' : 'Password updated! You can log in now.'}
@@ -1717,20 +1724,27 @@ export default function App() {
                   ) : (
                     <button
                       type="button"
+                      disabled={forgotPwLoading}
                       onClick={async () => {
-                        if (!forgotPwUsername.trim() || !forgotPwNewPass.trim()) return;
+                        setForgotPwError('');
+                        if (!forgotPwUsername.trim() || !forgotPwNewPass.trim()) {
+                          setForgotPwError(isSi ? 'Username සහ අලුත් Password එක දමන්න.' : 'Enter both Username and New Password.');
+                          return;
+                        }
+                        setForgotPwLoading(true);
                         const res = await resetUserPasswordSelfApi(forgotPwUsername.trim(), forgotPwNewPass.trim());
+                        setForgotPwLoading(false);
                         if (res.success) {
                           setForgotPwSent(true);
                           setForgotPwNewPass('');
                         } else {
-                          setAuthError(res.error || 'Could not reset password');
+                          setForgotPwError(res.error || 'Could not reset password');
                         }
                       }}
                       className="btn-inapp-update"
                       style={{ width: '100%' }}
                     >
-                      {isSi ? '🔑 මුරපදය වෙනස් කරන්න (Reset Password)' : '🔑 Reset My Password'}
+                      {forgotPwLoading ? '...' : (isSi ? '🔑 මුරපදය වෙනස් කරන්න (Reset Password)' : '🔑 Reset My Password')}
                     </button>
                   )}
                   <a
