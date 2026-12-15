@@ -159,10 +159,11 @@ html, body {
 
 .dark-theme .tab-btn.active,
 html.dark .tab-btn.active {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(168, 85, 247, 0.24));
-  color: #ffffff;
-  border: 1px solid rgba(168, 85, 247, 0.35);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  background: #c4f441;
+  color: #121316;
+  border: 1px solid #c4f441;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(196, 244, 65, 0.2);
 }
 
 .nav-actions {
@@ -6600,7 +6601,53 @@ html.dark .tab-btn.active {
   box-shadow: 0 0 16px rgba(168, 85, 247, 0.25) !important;
 }
 
-/* Dark-Only Glass Inputs & Form Controls */
+/* Image-Inspired Dark Mode Cards, Inputs, Pills & Primary CTA */
+.dark-theme .total-net-card,
+html.dark .total-net-card,
+.dark-theme .account-card,
+html.dark .account-card,
+.dark-theme .transaction-input-section,
+html.dark .transaction-input-section,
+.dark-theme .transactions-simple-card,
+html.dark .transactions-simple-card,
+.dark-theme .loans-header-card,
+html.dark .loans-header-card,
+.dark-theme .notes-header-card,
+html.dark .notes-header-card,
+.dark-theme .settings-simple-card,
+html.dark .settings-simple-card,
+.dark-theme .spending-limit-card,
+html.dark .spending-limit-card,
+.dark-theme .wallet-history-cta,
+html.dark .wallet-history-cta {
+  background: #1c1d21 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 1.15rem !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.55) !important;
+}
+
+.dark-theme .btn-add-submit,
+html.dark .btn-add-submit {
+  background: #c4f441 !important;
+  color: #121316 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 16px rgba(196, 244, 65, 0.22) !important;
+}
+
+.dark-theme .btn-add-submit:hover,
+html.dark .btn-add-submit:hover {
+  background: #b2e32d !important;
+}
+
+.dark-theme .btn-transfer-quick,
+html.dark .btn-transfer-quick,
+.dark-theme .btn-loan-notice-view,
+html.dark .btn-loan-notice-view {
+  background: #4b6bfb !important;
+  color: #ffffff !important;
+}
+
+/* Dark-Only Inputs & Form Controls */
 .dark-theme .input-group,
 html.dark .input-group,
 .dark-theme .clean-box-input,
@@ -6617,20 +6664,18 @@ html.dark .note-title-input,
 html.dark .note-body-textarea,
 .dark-theme .search-bar-input-wrap,
 html.dark .search-bar-input-wrap {
-  background: rgba(10, 15, 28, 0.75) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: 0.95rem !important;
-  backdrop-filter: blur(10px) !important;
-  color: #ffffff !important;
+  background: #25262b !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0.9rem !important;
+  color: #f5f6f8 !important;
   transition: all 0.2s ease !important;
 }
 
-/* Dark-Only Glass Transaction Items */
+/* Dark-Only Transaction Items */
 .dark-theme .simple-tx-item,
 html.dark .simple-tx-item {
-  background: rgba(255, 255, 255, 0.035) !important;
-  backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  background: #25262b !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
   border-radius: 1rem !important;
   padding: 0.75rem 0.95rem !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -6647,12 +6692,22 @@ html.dark .iou-filter-pill,
 html.dark .tx-filter-pill,
 .dark-theme .compact-preset-pill,
 html.dark .compact-preset-pill {
-  background: rgba(255, 255, 255, 0.05) !important;
-  backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #25262b !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 999px !important;
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: #e4e6eb !important;
   transition: all 0.2s ease !important;
+}
+
+.dark-theme .simple-chip:hover,
+html.dark .simple-chip:hover,
+.dark-theme .iou-filter-pill.active,
+html.dark .iou-filter-pill.active,
+.dark-theme .tx-filter-pill.active,
+html.dark .tx-filter-pill.active {
+  background: rgba(196, 244, 65, 0.14) !important;
+  border-color: #c4f441 !important;
+  color: #c4f441 !important;
 }
 
 .simple-chip:hover,
